@@ -3,15 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Jota &amp; Madu: Praia do Noah</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Nosso Fim de Tarde</title>
   <style>
     :root {
       --outline: #3b1e16;
       --wood-dark: #4f2c1b;
       --wood-mid: #854e2e;
       --wood-light: #c98c53;
-      --wood-gold: #f0c078;
       --cream: #fff5df;
       --cream-shade: #ead0a1;
       --rose: #df4d64;
@@ -80,7 +78,10 @@
       box-shadow: 0 3px 0 var(--outline);
       border-radius: 8px;
       color: var(--outline);
+      font-family: inherit;
       font-weight: 900;
+      font-size: 13px;
+      padding: 6px 12px;
       cursor: pointer;
       transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
     }
@@ -94,12 +95,18 @@
       background: linear-gradient(180deg, #f47a8e 0%, #d3435c 100%);
       color: #fffaf2;
     }
-
     .sdv-btn-sea {
       background: linear-gradient(180deg, #4ec6d8 0%, #238da1 100%);
       color: #fffaf2;
     }
+    .sdv-btn-olive {
+      background: linear-gradient(180deg, #7aa658 0%, #4d7034 100%);
+      color: #fffaf2;
+    }
 
+    .hidden { display: none !important; }
+
+    /* HUD */
     #hud {
       position: absolute;
       top: 10px;
@@ -118,10 +125,103 @@
       gap: 6px;
       pointer-events: auto;
     }
+    .badge {
+      background: var(--rose);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+
+    /* Minimapa */
+    #minimap-wrap {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 18;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      display: none;
+    }
+    #minimap-wrap.show { display: block; }
+    .mm-zone {
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 2px solid var(--outline);
+      background: #e9d5b1;
+      margin-top: 3px;
+    }
+    .mm-zone.active {
+      background: #f5c249;
+    }
+    @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+      #minimap-wrap.show { display: none; }
+    }
+
+    /* Painel de Missões */
+    #quest-panel {
+      position: absolute;
+      top: 58px;
+      right: 10px;
+      width: min(330px, calc(100vw - 20px));
+      padding: 12px;
+      z-index: 34;
+      display: none;
+    }
+    #quest-panel.open { display: block; animation: popIn 0.14s ease-out; }
+    .quest-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #dec394;
+      border: 2px solid var(--outline);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    #quest-bar {
+      height: 100%;
+      width: 0%;
+      background: #5ea349;
+      transition: width 0.25s ease;
+    }
+    .quest-item {
+      padding: 7px 8px;
+      border: 2px solid var(--outline);
+      border-radius: 7px;
+      background: #fff8e6;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .quest-item.done { background: #d9f0c7; }
+    .quest-item.locked { background: #e7d6b9; opacity: 0.78; }
+    .quest-desc { font-size: 11px; color: #6a432b; margin-top: 2px; }
+
+    /* Toast e Dica */
+    #toast {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 900;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(4px);
+    }
 
     #interact-hint {
       position: absolute;
-      bottom: 118px;
+      bottom: 122px;
       left: 50%;
       transform: translateX(-50%);
       padding: 6px 14px;
@@ -138,32 +238,14 @@
       transform: translateX(-50%) translateY(-4px);
     }
 
-    #toast {
-      position: absolute;
-      top: 58px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 900;
-      z-index: 45;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      white-space: nowrap;
-    }
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(4px);
-    }
-
+    /* Caixa de Diálogo */
     #dialogue-box {
       position: absolute;
       left: 50%;
       bottom: 14px;
       transform: translateX(-50%);
       width: calc(100% - 24px);
-      max-width: 740px;
+      max-width: 720px;
       padding: 12px 14px;
       z-index: 35;
       display: none;
@@ -175,14 +257,9 @@
       align-items: center;
       animation: popUp 0.14s ease-out;
     }
-    @keyframes popUp {
-      from { transform: translateX(-50%) translateY(10px) scale(0.97); opacity: 0; }
-      to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
-    }
-
     #portrait-wrap {
-      width: 100px;
-      height: 100px;
+      width: 92px;
+      height: 92px;
       flex-shrink: 0;
       background: #efd9ae;
       border: 3px solid var(--outline);
@@ -190,54 +267,121 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
       box-shadow: inset 0 -4px 0 #d9bd8a;
     }
     #portrait-canvas {
-      width: 96px;
-      height: 96px;
+      width: 88px;
+      height: 88px;
       image-rendering: pixelated;
-      image-rendering: crisp-edges;
+    }
+    #dialogue-speaker {
+      display: inline-block;
+      background: var(--wood-mid);
+      color: #fff6e5;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 2px solid var(--outline);
+      margin-bottom: 6px;
+    }
+    #dialogue-text {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--outline);
     }
 
-    #quest-panel {
+    /* Loading entre Zonas */
+    #loading-overlay {
       position: absolute;
-      top: 58px;
-      right: 10px;
-      width: min(336px, calc(100vw - 20px));
-      padding: 12px;
-      z-index: 34;
-      display: none;
+      inset: 0;
+      background: #231513;
+      color: #ffe8ba;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 55;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
     }
-    #quest-panel.open { display: block; animation: popIn 0.14s ease-out; }
-    @keyframes popIn {
-      from { transform: scale(0.95); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
+    #loading-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
     }
 
+    /* Tela Inicial */
     #start-screen {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(22, 14, 16, 0.15) 0%, rgba(22, 14, 16, 0.48) 100%);
+      background: linear-gradient(180deg, rgba(22, 14, 16, 0.16) 0%, rgba(22, 14, 16, 0.5) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 18px;
       z-index: 50;
     }
+    .start-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
 
-    #letter-modal {
+    /* Modais */
+    #ending-modal, #minigame-modal {
       position: absolute;
       inset: 0;
-      background: rgba(20, 12, 14, 0.72);
+      background: rgba(20, 12, 14, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 60;
     }
-    #letter-modal.open { display: flex; }
+    #ending-modal.open, #minigame-modal.open { display: flex; }
 
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    #ending-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 4px solid var(--outline);
+      image-rendering: pixelated;
+      margin-bottom: 10px;
+    }
+
+    /* Memória das flores */
+    #mg-memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .mem-card {
+      height: 56px;
+      font-size: 24px;
+      border: 3px solid var(--outline);
+      border-radius: 8px;
+      background: #eed4a3;
+      cursor: pointer;
+    }
+    .mem-card.open { background: #fff9e6; }
+
+    /* Controles Touch */
     #touch-controls {
       position: absolute;
       bottom: 12px;
@@ -251,9 +395,8 @@
     }
     @media (hover: none) and (pointer: coarse), (max-width: 768px) {
       #touch-controls.active { display: flex; }
-      #interact-hint { bottom: 162px; }
+      #interact-hint { bottom: 165px; }
     }
-
     .dpad {
       display: grid;
       grid-template-columns: repeat(3, 46px);
@@ -262,7 +405,7 @@
       pointer-events: auto;
     }
     .dpad button {
-      background: rgba(255, 245, 223, 0.82);
+      background: rgba(255, 245, 223, 0.85);
       border: 3px solid var(--outline);
       border-radius: 10px;
       font-size: 18px;
@@ -275,6 +418,15 @@
       transform: translateY(2px);
     }
     .dpad .empty { visibility: hidden; pointer-events: none; }
+
+    @keyframes popUp {
+      from { transform: translateX(-50%) translateY(10px) scale(0.97); opacity: 0; }
+      to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -285,39 +437,46 @@
     <!-- HUD Superior -->
     <div id="hud">
       <div class="hud-group">
-        <button id="btn-call-jota" class="sdv-btn sdv-btn-sea px-3 py-1.5 text-xs sm:text-sm" type="button">📣 Chamar Jota (C)</button>
-        <button id="btn-time" class="sdv-btn px-3 py-1.5 text-xs sm:text-sm" type="button">☀️ Dia</button>
+        <button id="btn-call-joao" class="sdv-btn sdv-btn-sea" type="button">📣 Chamar João (C)</button>
+        <button id="btn-minigames" class="sdv-btn sdv-btn-olive hidden" type="button">🎮 Mini-jogos</button>
+        <button id="btn-time" class="sdv-btn" type="button">☀️ Dia</button>
       </div>
       <div class="hud-group">
-        <button id="btn-sound" class="sdv-btn px-2.5 py-1.5 text-xs sm:text-sm" type="button">🔊 Som</button>
-        <button id="btn-quests" class="sdv-btn px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5" type="button">
-          📜 Missões (M) <span id="quest-badge" class="bg-[#df4d64] text-white px-1.5 py-0.5 rounded text-[11px]">0/6</span>
+        <button id="btn-load-png" class="sdv-btn" type="button">🖼️ Carregar PNGs</button>
+        <input id="png-input" type="file" accept="image/png" multiple class="hidden" />
+        <button id="btn-sound" class="sdv-btn" type="button">🔊 Som</button>
+        <button id="btn-quests" class="sdv-btn" type="button">
+          📜 Missões (M)<span id="quest-badge" class="badge">0/7</span>
         </button>
       </div>
     </div>
 
+    <!-- Minimapa -->
+    <div id="minimap-wrap" class="sdv-panel">
+      <div id="zone-label">1. Praia do Pôr do Sol</div>
+      <div id="mm-2" class="mm-zone">3. Mirante do Piquenique</div>
+      <div id="mm-1" class="mm-zone">2. Trilha do Bosque e Horta</div>
+      <div id="mm-0" class="mm-zone active">1. Praia do Pôr do Sol</div>
+    </div>
+
     <!-- Painel Diário de Missões -->
     <div id="quest-panel" class="sdv-panel">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="font-black text-base text-[#4f2c1b]">📜 Diário de Missões</h3>
-        <button id="close-quests" class="sdv-btn px-2 py-0.5 text-xs" type="button">X</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">📜 Nosso Diário</strong>
+        <button id="close-quests" class="sdv-btn" style="padding:2px 8px;font-size:11px;" type="button">X</button>
       </div>
-      <div class="w-full h-3 bg-[#dec394] border-2 border-[#3b1e16] rounded overflow-hidden mb-3">
-        <div id="quest-bar" class="h-full bg-[#5ea349] transition-all duration-300" style="width: 0%;"></div>
-      </div>
-      <div id="quest-list" class="space-y-1.5 text-xs font-bold max-h-[60vh] overflow-y-auto pr-1"></div>
-      <div class="mt-3 pt-2 border-t-2 border-[#d8bd91] flex justify-end">
-        <button id="btn-reset-save" class="sdv-btn px-2.5 py-1 text-[11px]" type="button">Reiniciar progresso</button>
+      <div class="quest-bar-bg"><div id="quest-bar"></div></div>
+      <div id="quest-list" style="max-height:56vh;overflow-y:auto;"></div>
+      <div style="margin-top:8px;padding-top:8px;border-top:2px solid #d8bd91;text-align:right;">
+        <button id="btn-reset-save" class="sdv-btn" style="font-size:11px;padding:4px 8px;" type="button">Reiniciar do zero</button>
       </div>
     </div>
 
-    <!-- Toast de Missão -->
+    <!-- Toast e Dica -->
     <div id="toast" class="sdv-panel">✨ Missão concluída!</div>
-
-    <!-- Dica Contextual -->
     <div id="interact-hint" class="sdv-panel">Espaço / E: Interagir</div>
 
-    <!-- Controles Touch (Mobile) -->
+    <!-- Controles Touch -->
     <div id="touch-controls">
       <div class="dpad">
         <div class="empty"></div>
@@ -330,67 +489,88 @@
         <button data-dir="down" aria-label="Baixo">▼</button>
         <div class="empty"></div>
       </div>
-      <div class="flex flex-col gap-2 pointer-events-auto items-end">
-        <button id="touch-jota" class="sdv-btn sdv-btn-sea px-3.5 py-2 text-xs" type="button">📣 Jota</button>
-        <button id="touch-interact" class="sdv-btn sdv-btn-rose px-4 py-3 text-sm" type="button">Interagir ✨</button>
+      <div style="display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:flex-end;">
+        <button id="touch-joao" class="sdv-btn sdv-btn-sea" type="button">📣 João</button>
+        <button id="touch-interact" class="sdv-btn sdv-btn-rose" style="padding:10px 16px;" type="button">Interagir ✨</button>
       </div>
     </div>
 
-    <!-- Caixa de Diálogo com Retrato -->
+    <!-- Caixa de Diálogo -->
     <div id="dialogue-box" class="sdv-panel" role="button" aria-label="Fechar diálogo">
       <div id="portrait-wrap">
         <canvas id="portrait-canvas" width="48" height="48"></canvas>
       </div>
-      <div class="flex-1 min-w-0">
-        <div id="dialogue-speaker" class="inline-block bg-[#854e2e] text-[#fff6e5] text-xs font-black px-2 py-0.5 rounded border-2 border-[#3b1e16] mb-1">Madu</div>
-        <p id="dialogue-text" class="text-sm sm:text-base font-bold leading-snug text-[#3b1e16]"></p>
+      <div style="flex:1;min-width:0;">
+        <div id="dialogue-speaker">João</div>
+        <p id="dialogue-text"></p>
       </div>
-      <div class="text-xs font-black text-[#854e2e] self-end animate-bounce">▼</div>
+      <div style="font-size:12px;font-weight:900;color:#854e2e;align-self:flex-end;">▼</div>
     </div>
 
-    <!-- Tela Inicial com a placa "Jota! ♥ Madu" -->
+    <!-- Loading entre Zonas -->
+    <div id="loading-overlay">
+      <div style="font-size:32px;">🐾</div>
+      <div id="loading-text" style="font-size:16px;font-weight:900;">Subindo a trilha...</div>
+    </div>
+
+    <!-- Tela Inicial -->
     <div id="start-screen">
-      <div class="flex flex-col items-center max-w-md w-full text-center gap-4">
-        <div class="wood-sign px-6 py-3.5 w-full">
-          <div class="text-2xl sm:text-3xl font-black text-[#3b1e16] tracking-wide flex items-center justify-center gap-2">
-            <span>Jota!</span>
-            <span class="text-[#df4d64] text-3xl leading-none">♥</span>
-            <span>Madu</span>
-          </div>
-          <div class="text-xs sm:text-sm font-black text-[#6f3e21] mt-1 uppercase tracking-widest">Praia do Noah</div>
+      <div class="start-wrap">
+        <div class="wood-sign" style="width:100%;padding:16px 20px;">
+          <div style="font-size:28px;font-weight:900;color:#3b1e16;">Nosso Fim de Tarde</div>
+          <div style="font-size:13px;font-weight:900;color:#6f3e21;margin-top:4px;">João &amp; Madu • com o nosso filho Noah ❤️</div>
         </div>
-        <div class="sdv-panel p-5 w-full">
-          <p class="text-xs sm:text-sm font-bold text-[#5a3420] leading-relaxed mb-4">
-            Explore a praia ensolarada, a casinha, a horta de flores, o píer e o bosque ao lado do nosso Golden Retriever Noah.
-            Quando quiser companhia ou uma dica, chame o Jota!
+        <div class="sdv-panel" style="padding:18px;width:100%;">
+          <p style="margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.55;color:#5a3420;">
+            Explore a praia, suba pela trilha do bosque e da horta até o mirante do piquenique com o Noah.
+            Quando quiser companhia, um elogio ou uma dica, aperte <strong>C</strong> para chamar o João!
           </p>
-          <button id="btn-play" class="sdv-btn sdv-btn-rose px-8 py-2.5 text-base" type="button">Jogar</button>
-          <p class="text-[11px] font-bold text-[#854e2e] mt-3">
-            Setas/WASD: andar • Espaço/E: interagir • C: chamar Jota • M: missões
+          <button id="btn-play" class="sdv-btn sdv-btn-rose" style="padding:10px 30px;font-size:16px;" type="button">Começar</button>
+          <p style="margin:10px 0 0;font-size:11px;font-weight:700;color:#854e2e;">
+            WASD / Setas: andar • Espaço / E: interagir • C: chamar João • M: missões
           </p>
         </div>
       </div>
     </div>
 
-    <!-- Modal Carta Final -->
-    <div id="letter-modal">
-      <div class="sdv-panel p-6 max-w-md w-full relative">
-        <div class="absolute top-3 right-4 text-3xl">💌</div>
-        <h2 class="font-black text-xl text-[#4f2c1b] mb-3">Para a minha Madu,</h2>
-        <div class="space-y-3 text-sm font-bold text-[#4d2d1b] leading-relaxed">
-          <p>
-            Você completou todas as missões da <strong>Praia do Noah</strong>!
-            Cada concha, florzinha, o brinquedo do nosso menino e o piquenique
-            aqui foram feitos pra te arrancar um sorriso leve.
-          </p>
-          <p>
-            Se precisar de mim, é só chamar — no jogo ou na vida real.
-            Com todo o meu carinho, <strong>Jota ❤️</strong>
-          </p>
+    <!-- Modal Final (Sentados de costas observando o pôr do sol) -->
+    <div id="ending-modal">
+      <div class="sdv-panel modal-card">
+        <canvas id="ending-canvas" width="384" height="220"></canvas>
+        <h2 style="margin:4px 0 8px;font-size:20px;color:#4f2c1b;">Obrigado por esse fim de tarde ❤️</h2>
+        <p style="margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.5;color:#4d2d1b;">
+          Sentados aqui no mirante, de costas pro mundo vendo o sol descer no mar com o Noah do nosso lado,
+          só dá pra agradecer por ter você comigo.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+          <button id="btn-continue-explore" class="sdv-btn sdv-btn-olive" type="button">Continuar explorando</button>
+          <button id="btn-play-again" class="sdv-btn sdv-btn-rose" type="button">Jogar de novo</button>
         </div>
-        <div class="mt-5 flex justify-center gap-3">
-          <button id="close-letter" class="sdv-btn sdv-btn-rose px-5 py-2 text-sm" type="button">Guardar carta 💛</button>
-          <button id="btn-replay-modal" class="sdv-btn px-4 py-2 text-sm" type="button">Jogar de novo</button>
+      </div>
+    </div>
+
+    <!-- Modal de Mini-jogos -->
+    <div id="minigame-modal">
+      <div class="sdv-panel modal-card" style="max-width:440px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong id="mg-title" style="font-size:17px;">🎮 Mini-jogos</strong>
+          <button id="close-minigame" class="sdv-btn" style="padding:3px 8px;font-size:11px;" type="button">Fechar</button>
+        </div>
+        <div id="mg-menu" style="display:flex;flex-direction:column;gap:8px;">
+          <button class="sdv-btn sdv-btn-sea" data-mg="shells" type="button">🐚 Pegar conchas na praia</button>
+          <button class="sdv-btn sdv-btn-rose" data-mg="ball" type="button">🎾 Bolinha pro Noah</button>
+          <button class="sdv-btn sdv-btn-olive" data-mg="flowers" type="button">🌸 Memória das flores</button>
+        </div>
+        <div id="mg-play-area" class="hidden">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;margin-bottom:6px;">
+            <span id="mg-score">Pontos: 0</span>
+            <span id="mg-hint" style="color:#854e2e;">Toque para jogar</span>
+          </div>
+          <canvas id="mg-canvas" width="320" height="210" style="width:100%;height:auto;border:4px solid #3b1e16;border-radius:8px;image-rendering:pixelated;cursor:pointer;"></canvas>
+          <div id="mg-memory-grid" class="hidden"></div>
+          <div style="margin-top:10px;">
+            <button id="mg-back" class="sdv-btn" style="font-size:12px;padding:4px 12px;" type="button">← Voltar</button>
+          </div>
         </div>
       </div>
     </div>
@@ -401,41 +581,45 @@
       'use strict';
 
       // ============================================================
-      // 1. ÁUDIO SUAVE (Web Audio API - sem arquivos externos)
+      // 1. ÁUDIO SUAVE (Web Audio API - zero dependências externas)
       // ============================================================
       let audioCtx = null;
       let soundOn = true;
 
       function ensureAudio() {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
       }
 
-      function tone(freq, dur = 0.08, type = 'sine', vol = 0.04, to = null) {
+      function tone(freq, dur = 0.08, type = 'sine', vol = 0.04, slideTo = null) {
         if (!soundOn || !audioCtx) return;
         try {
           const now = audioCtx.currentTime;
-          const o = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          o.type = type;
-          o.frequency.setValueAtTime(freq, now);
-          if (to) o.frequency.exponentialRampToValueAtTime(to, now + dur);
-          g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(vol, now + 0.01);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-          o.connect(g);
-          g.connect(audioCtx.destination);
-          o.start(now);
-          o.stop(now + dur + 0.02);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
         } catch (_) {}
       }
 
       const SFX = {
-        step: () => tone(175 + Math.random() * 35, 0.04, 'triangle', 0.014, 110),
-        talk: () => tone(460 + Math.random() * 90, 0.055, 'triangle', 0.026),
+        step: () => tone(175 + Math.random() * 35, 0.04, 'triangle', 0.013, 110),
+        talk: () => tone(460 + Math.random() * 85, 0.055, 'triangle', 0.024),
         water: () => {
           tone(430, 0.08, 'sine', 0.035, 660);
           setTimeout(() => tone(590, 0.1, 'sine', 0.03, 790), 65);
@@ -453,22 +637,25 @@
           tone(523.25, 0.09, 'sine', 0.04);
           setTimeout(() => tone(659.25, 0.12, 'sine', 0.04), 90);
         },
-        letter: () => {
-          tone(523.25, 0.14, 'sine', 0.04);
-          setTimeout(() => tone(659.25, 0.14, 'sine', 0.04), 100);
-          setTimeout(() => tone(783.99, 0.14, 'sine', 0.04), 200);
-          setTimeout(() => tone(1046.5, 0.3, 'sine', 0.05), 310);
+        ending: () => {
+          tone(523.25, 0.16, 'sine', 0.045);
+          setTimeout(() => tone(659.25, 0.16, 'sine', 0.045), 140);
+          setTimeout(() => tone(783.99, 0.16, 'sine', 0.045), 280);
+          setTimeout(() => tone(1046.5, 0.36, 'sine', 0.05), 420);
         }
       };
 
       // ============================================================
-      // 2. CANVAS, MAPA E CÂMERA
+      // 2. CANVAS, ZONAS E CÂMERA
       // ============================================================
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
-      const MAP_W = 1280;
-      const MAP_H = 860;
-      const ZOOM = 1.5;
+      const ZONE_W = 1040;
+      const ZONE_H = 680;
+      const ZOOM = 1.9;
+
+      let currentZone = 0; // 0: Praia, 1: Bosque/Horta, 2: Mirante
+      let isTransitioning = false;
 
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -478,16 +665,18 @@
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
-      const cam = { x: 260, y: 240 };
+      const cam = { x: 200, y: 120 };
 
       // ============================================================
-      // 3. MOTOR DE SPRITES PIXEL-ART DE ALTA DENSIDADE (OFFSCREEN)
-      //    40x56 para Madu e Jota, 36x32 para o Noah (contorno #3b1e16)
+      // 3. MOTOR DE SPRITES PIXEL-ART (OFFSCREEN + CONTORNO #3b1e16)
+      //    - João: visual clássico (camisa creme, jardineira oliva, lenço vermelho, sem óculos)
+      //    - Madu: cabelos cacheados volumosos, vestido-jardineira com florzinha
+      //    - Noah: filho/cachorrinho dourado com coleira vermelha e medalha
       // ============================================================
       const OUTLINE = '#3b1e16';
       const spriteCache = new Map();
-
-      function createPixelCanvas(w, h) {
+      const customSprites = new Map();
+      function makeCanvas(w, h) {
         const c = document.createElement('canvas');
         c.width = w;
         c.height = h;
@@ -496,24 +685,26 @@
         return { c, g };
       }
 
-      function applyOutline(targetCtx, w, h, color = OUTLINE) {
-        const img = targetCtx.getImageData(0, 0, w, h);
+      function px(g, x, y, w, h, col) {
+        g.fillStyle = col;
+        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function applyOutline(g, w, h, hex = OUTLINE) {
+        const img = g.getImageData(0, 0, w, h);
         const d = img.data;
         const out = new Uint8ClampedArray(d);
-        const rO = parseInt(color.slice(1, 3), 16);
-        const gO = parseInt(color.slice(3, 5), 16);
-        const bO = parseInt(color.slice(5, 7), 16);
+        const rO = parseInt(hex.slice(1, 3), 16);
+        const gO = parseInt(hex.slice(3, 5), 16);
+        const bO = parseInt(hex.slice(5, 7), 16);
 
-        const isOpaque = (x, y) => {
-          if (x < 0 || y < 0 || x >= w || y >= h) return false;
-          return d[(y * w + x) * 4 + 3] > 20;
-        };
+        const opaque = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 20;
 
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const idx = (y * w + x) * 4;
             if (d[idx + 3] > 20) continue;
-            if (isOpaque(x - 1, y) || isOpaque(x + 1, y) || isOpaque(x, y - 1) || isOpaque(x, y + 1)) {
+            if (opaque(x - 1, y) || opaque(x + 1, y) || opaque(x, y - 1) || opaque(x, y + 1)) {
               out[idx] = rO;
               out[idx + 1] = gO;
               out[idx + 2] = bO;
@@ -522,469 +713,323 @@
           }
         }
         img.data.set(out);
-        targetCtx.putImageData(img, 0, 0);
-      }
-
-      function px(g, x, y, w, h, col) {
-        g.fillStyle = col;
-        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        g.putImageData(img, 0, 0);
       }
 
       function getMaduSprite(dir = 'down', frame = 0) {
         const key = `madu_${dir}_${frame}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
         const W = 40, H = 56;
-        const { c, g } = createPixelCanvas(W, H);
+        const { c, g } = makeCanvas(W, H);
+      // JOÃO — VISUAL CLÁSSICO (SEM ÓCULOS, JARDINEIRA VERDE-OLIVA + LENÇO VERMELHO)
+      function getJoaoSprite(dir = 'down', frame = 0) {
+        const customKey = `joao_${dir}`;
+        if (customSprites.has(customKey)) return customSprites.get(customKey);
+        if (customSprites.has('joao_down')) return customSprites.get('joao_down');
 
-        // Paleta 4 tons fiel à referência
-        const hairDark = '#5c2816';
-        const hairMid = '#8f4425';
-        const hairLight = '#bf6a3c';
-        const hairHi = '#de8f5a';
-        const skinBase = '#f6cfa9';
-        const skinShade = '#dfab84';
-        const blush = '#eb9b90';
-        const eyeDark = '#29150f';
-        const eyeBrown = '#5b2e1d';
-        const cream = '#f6e7cb';
-        const creamShade = '#decaa5';
-        const greenDark = '#2c4229';
-        const greenMid = '#3f5c39';
-        const greenHi = '#55784d';
-        const leggings = '#3c292b';
-        const bootDark = '#62361f';
-        const bootMid = '#8a4f2d';
-        const gold = '#f7c948';
-
-        const isBack = dir === 'up';
-        const isSide = dir === 'left' || dir === 'right';
-        const step = frame === 1 ? 2 : (frame === 2 ? -2 : 0);
-
-        // Cabelo traseiro volumoso e cacheado
-        for (let y = 10; y <= 37; y++) {
-          const wave = Math.round(Math.sin(y * 0.52) * 1.8);
-          const halfW = y < 18 ? 10 + (y - 10) * 0.45 : (y < 30 ? 14 : 13 - (y - 30) * 0.5);
-          px(g, 20 - halfW + wave * 0.5, y, halfW * 2 - wave * 0.3, 2, hairDark);
-          px(g, 20 - halfW + 1 + wave * 0.5, y, halfW * 2 - 2, 1, (y % 3 === 0) ? hairLight : hairMid);
-        }
-
-        // Cachos laterais em ondas
-        for (let i = 0; i < 6; i++) {
-          const cy = 14 + i * 4;
-          const off = (i % 2 === 0) ? 1 : -1;
-          px(g, 6 + off, cy, 4, 4, hairDark);
-          px(g, 7 + off, cy + 1, 2, 2, hairLight);
-          px(g, 30 - off, cy, 4, 4, hairDark);
-          px(g, 31 - off, cy + 1, 2, 2, hairLight);
-        }
-
-        // Pernas / leggings e botas
-        const lOff = step > 0 ? -1 : 0;
-        const rOff = step < 0 ? -1 : 0;
-        if (!isSide) {
-          px(g, 14, 41 + lOff, 5, 6, leggings);
-          px(g, 21, 41 + rOff, 5, 6, leggings);
-          // Botas castanhas com cadarço
-          px(g, 13, 47 + lOff, 6, 5, bootMid);
-          px(g, 13, 50 + lOff, 6, 2, bootDark);
-          px(g, 15, 47 + lOff, 2, 2, creamShade);
-          px(g, 21, 47 + rOff, 6, 5, bootMid);
-          px(g, 21, 50 + rOff, 6, 2, bootDark);
-          px(g, 23, 47 + rOff, 2, 2, creamShade);
-        } else {
-          px(g, 17 + step * 0.5, 41, 6, 6, leggings);
-          px(g, 16 + step * 0.5, 47, 8, 5, bootMid);
-          px(g, 16 + step * 0.5, 50, 8, 2, bootDark);
-          px(g, 19 + step * 0.5, 47, 2, 2, creamShade);
-        }
-
-        // Blusa creme de manga comprida
-        px(g, 11, 27, 18, 8, cream);
-        px(g, 11, 32, 18, 3, creamShade);
-        if (!isSide) {
-          // Mangas + mãos
-          px(g, 8, 28, 4, 8, cream);
-          px(g, 8, 33, 4, 2, creamShade);
-          px(g, 9, 36, 3, 3, skinBase);
-          px(g, 28, 28, 4, 8, cream);
-          px(g, 28, 33, 4, 2, creamShade);
-          px(g, 28, 36, 3, 3, skinBase);
-        } else {
-          px(g, 17 - step * 0.4, 29, 6, 8, cream);
-          px(g, 18 - step * 0.4, 37, 4, 3, skinBase);
-        }
-
-        // Vestido-jardineira verde-escuro com florzinha branca/amarela
-        px(g, 12, 29, 16, 13, greenDark);
-        px(g, 13, 29, 14, 11, greenMid);
-        px(g, 15, 30, 10, 4, greenHi);
-        // Alças da jardineira
-        px(g, 14, 26, 2, 4, greenDark);
-        px(g, 24, 26, 2, 4, greenDark);
-        px(g, 14, 29, 2, 2, gold);
-        px(g, 24, 29, 2, 2, gold);
-        // Barra saia em volume
-        px(g, 11, 38, 18, 4, greenDark);
-        px(g, 12, 38, 16, 3, greenMid);
-        if (!isBack) {
-          // Florzinha branca/amarela no peito
-          px(g, 19, 32, 2, 2, gold);
-          px(g, 19, 30, 2, 2, '#fffaf0');
-          px(g, 19, 34, 2, 2, '#fffaf0');
-          px(g, 17, 32, 2, 2, '#fffaf0');
-          px(g, 21, 32, 2, 2, '#fffaf0');
-        }
-
-        // Pescoço e colar dourado
-        px(g, 18, 24, 4, 3, skinShade);
-        if (!isBack) {
-          px(g, 17, 26, 6, 1, gold);
-          px(g, 19, 27, 2, 2, gold);
-        }
-
-        // Cabeça / rosto
-        px(g, 12, 11, 16, 14, skinBase);
-        px(g, 13, 23, 14, 2, skinShade);
-
-        if (!isBack) {
-          // Franja ondulada
-          px(g, 10, 6, 20, 6, hairDark);
-          px(g, 12, 5, 16, 4, hairMid);
-          px(g, 14, 6, 10, 2, hairHi);
-          px(g, 11, 10, 5, 4, hairMid);
-          px(g, 22, 10, 6, 4, hairMid);
-          px(g, 12, 11, 3, 2, hairLight);
-          px(g, 24, 11, 3, 2, hairLight);
-
-          // Olhos expressivos com brilho
-          const exShift = dir === 'right' ? 2 : (dir === 'left' ? -2 : 0);
-          if (!isSide) {
-            px(g, 14, 16, 4, 5, eyeDark);
-            px(g, 15, 17, 2, 3, eyeBrown);
-            px(g, 15, 16, 2, 2, '#ffffff');
-            px(g, 22, 16, 4, 5, eyeDark);
-            px(g, 23, 17, 2, 3, eyeBrown);
-            px(g, 23, 16, 2, 2, '#ffffff');
-            // Sobrancelhas & bochechas
-            px(g, 14, 14, 4, 1, hairDark);
-            px(g, 22, 14, 4, 1, hairDark);
-            px(g, 12, 20, 3, 2, blush);
-            px(g, 25, 20, 3, 2, blush);
-            // Sorriso
-            px(g, 18, 21, 4, 1, '#9c4e43');
-            px(g, 19, 22, 2, 1, '#c46c60');
-          } else {
-            px(g, 19 + exShift, 16, 4, 5, eyeDark);
-            px(g, 20 + exShift, 17, 2, 3, eyeBrown);
-            px(g, 20 + exShift, 16, 2, 2, '#ffffff');
-            px(g, 19 + exShift, 14, 4, 1, hairDark);
-            px(g, 17 + exShift, 20, 3, 2, blush);
-            px(g, 21 + exShift, 21, 2, 1, '#9c4e43');
-          }
-        } else {
-          // Parte de trás do cabelo detalhada com luzes
-          px(g, 10, 6, 20, 26, hairDark);
-          px(g, 11, 7, 18, 23, hairMid);
-          for (let y = 9; y < 29; y += 5) {
-            px(g, 13, y, 14, 2, hairLight);
-            px(g, 15, y, 6, 1, hairHi);
-          }
-        }
-
-        applyOutline(g, W, H, OUTLINE);
-
-        if (dir === 'left') {
-          const flipped = createPixelCanvas(W, H);
-          flipped.g.translate(W, 0);
-          flipped.g.scale(-1, 1);
-          flipped.g.drawImage(c, 0, 0);
-          spriteCache.set(key, flipped.c);
-          return flipped.c;
-        }
-        spriteCache.set(key, c);
-        return c;
-      }
-
-      function getJotaSprite(dir = 'down', frame = 0) {
-        const key = `jota_${dir}_${frame}`;
+        const key = `joao_${dir}_${frame}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
         const W = 40, H = 56;
-        const { c, g } = createPixelCanvas(W, H);
+        const { c, g } = makeCanvas(W, H);
 
-        const hairDark = '#2d1a14';
-        const hairMid = '#4c2e22';
-        const hairLight = '#734b38';
-        const skinBase = '#edc2a0';
-        const skinShade = '#d49d79';
-        const blush = '#e49a8d';
-        const eyeDark = '#24140e';
-        const cream = '#f5e7cb';
-        const creamShade = '#ddcaa7';
-        const scarfDark = '#781f2c';
-        const scarfMid = '#a52e3f';
-        const scarfHi = '#c74a5b';
-        const oliveDark = '#3a4b2b';
-        const oliveMid = '#4f6639';
-        const oliveHi = '#67824d';
-        const bootDark = '#62361f';
-        const bootMid = '#8a4f2d';
-        const gold = '#f5c249';
+        const hairDark = '#2d1a14', hairMid = '#4c2e22', hairLight = '#734b38';
+        const skin = '#edc2a0', skinSh = '#d49d79', blush = '#e49a8d';
+        const eye = '#24140e', eyeBrown = '#4b2a1d';
+        const cream = '#f5e7cb', creamSh = '#ddcaa7';
+        const scarfDark = '#781f2c', scarfMid = '#a52e3f', scarfHi = '#c74a5b';
+        const oliveDark = '#3a4b2b', oliveMid = '#4f6639', oliveHi = '#67824d';
+        const bootDark = '#62361f', bootMid = '#8a4f2d', gold = '#f5c249';
 
-        const isBack = dir === 'up';
-        const isSide = dir === 'left' || dir === 'right';
+        const isBack = dir === 'up', isSide = dir === 'left' || dir === 'right';
         const step = frame === 1 ? 2 : (frame === 2 ? -2 : 0);
+        const lO = step > 0 ? -1 : 0, rO = step < 0 ? -1 : 0;
 
         // Pernas e botas da jardineira verde-oliva
-        const lOff = step > 0 ? -1 : 0;
-        const rOff = step < 0 ? -1 : 0;
         if (!isSide) {
-          px(g, 13, 38 + lOff, 6, 9, oliveDark);
-          px(g, 14, 38 + lOff, 4, 8, oliveMid);
-          px(g, 21, 38 + rOff, 6, 9, oliveDark);
-          px(g, 22, 38 + rOff, 4, 8, oliveMid);
-          px(g, 12, 47 + lOff, 7, 5, bootMid);
-          px(g, 12, 50 + lOff, 7, 2, bootDark);
-          px(g, 21, 47 + rOff, 7, 5, bootMid);
-          px(g, 21, 50 + rOff, 7, 2, bootDark);
+          px(g, 13, 38 + lO, 6, 9, oliveDark); px(g, 14, 38 + lO, 4, 8, oliveMid);
+          px(g, 21, 38 + rO, 6, 9, oliveDark); px(g, 22, 38 + rO, 4, 8, oliveMid);
+          px(g, 12, 47 + lO, 7, 5, bootMid); px(g, 12, 50 + lO, 7, 2, bootDark);
+          px(g, 21, 47 + rO, 7, 5, bootMid); px(g, 21, 50 + rO, 7, 2, bootDark);
         } else {
-          px(g, 16 + step * 0.5, 38, 8, 9, oliveDark);
-          px(g, 17 + step * 0.5, 38, 6, 8, oliveMid);
-          px(g, 15 + step * 0.5, 47, 9, 5, bootMid);
-          px(g, 15 + step * 0.5, 50, 9, 2, bootDark);
+          px(g, 16 + step * 0.5, 38, 8, 9, oliveDark); px(g, 17 + step * 0.5, 38, 6, 8, oliveMid);
+          px(g, 15 + step * 0.5, 47, 9, 5, bootMid); px(g, 15 + step * 0.5, 50, 9, 2, bootDark);
         }
 
-        // Camisa bege/creme
-        px(g, 10, 26, 20, 9, cream);
-        px(g, 10, 32, 20, 3, creamShade);
+        // Camisa creme de manga comprida
+        px(g, 10, 26, 20, 9, cream); px(g, 10, 32, 20, 3, creamSh);
         if (!isSide) {
-          px(g, 8, 28, 4, 8, cream);
-          px(g, 8, 33, 4, 2, creamShade);
-          px(g, 9, 36, 3, 3, skinBase);
-          px(g, 28, 28, 4, 8, cream);
-          px(g, 28, 33, 4, 2, creamShade);
-          px(g, 28, 36, 3, 3, skinBase);
+          px(g, 8, 28, 4, 8, cream); px(g, 8, 33, 4, 2, creamSh); px(g, 9, 36, 3, 3, skin);
+          px(g, 28, 28, 4, 8, cream); px(g, 28, 33, 4, 2, creamSh); px(g, 28, 36, 3, 3, skin);
         } else {
-          px(g, 17 - step * 0.4, 28, 6, 8, cream);
-          px(g, 18 - step * 0.4, 36, 4, 3, skinBase);
+          px(g, 17 - step * 0.4, 28, 6, 8, cream); px(g, 18 - step * 0.4, 36, 4, 3, skin);
         }
 
         // Jardineira verde-oliva com alças e bolso frontal
-        px(g, 12, 29, 16, 11, oliveDark);
-        px(g, 13, 29, 14, 9, oliveMid);
-        px(g, 15, 31, 10, 5, oliveHi);
-        px(g, 13, 26, 3, 4, oliveDark);
-        px(g, 24, 26, 3, 4, oliveDark);
-        px(g, 13, 29, 2, 2, gold);
-        px(g, 25, 29, 2, 2, gold);
+        px(g, 12, 29, 16, 11, oliveDark); px(g, 13, 29, 14, 9, oliveMid); px(g, 15, 31, 10, 5, oliveHi);
+        px(g, 13, 26, 3, 4, oliveDark); px(g, 24, 26, 3, 4, oliveDark);
+        px(g, 13, 29, 2, 2, gold); px(g, 25, 29, 2, 2, gold);
         if (!isBack) {
-          // Bolso central
-          px(g, 17, 32, 6, 4, oliveDark);
-          px(g, 18, 33, 4, 2, oliveMid);
+          px(g, 17, 32, 6, 4, oliveDark); px(g, 18, 33, 4, 2, oliveMid);
         }
 
         // Lenço vermelho-escuro amarrado no pescoço
-        px(g, 12, 24, 16, 4, scarfDark);
-        px(g, 13, 24, 14, 2, scarfMid);
+        px(g, 12, 24, 16, 4, scarfDark); px(g, 13, 24, 14, 2, scarfMid);
         if (!isBack) {
-          px(g, 18, 26, 4, 4, scarfDark);
-          px(g, 19, 26, 2, 2, scarfHi);
+          px(g, 18, 26, 4, 4, scarfDark); px(g, 19, 26, 2, 2, scarfHi);
           px(g, 16, 28, 3, 3, scarfMid);
         }
 
-        // Cabeça / rosto
-        px(g, 12, 11, 16, 13, skinBase);
-        px(g, 13, 22, 14, 2, skinShade);
+        // Rosto LIMPO (sem óculos)
+        px(g, 12, 11, 16, 13, skin); px(g, 13, 22, 14, 2, skinSh);
 
-        // Cabelo castanho escuro bagunçado com pontas
-        px(g, 9, 7, 22, 7, hairDark);
-        px(g, 11, 5, 18, 5, hairMid);
-        px(g, 13, 4, 5, 3, hairLight);
-        px(g, 22, 5, 5, 3, hairLight);
-        // Pontas bagunçadas no topo e laterais
-        px(g, 8, 9, 3, 4, hairDark);
-        px(g, 29, 9, 3, 4, hairDark);
-        px(g, 10, 4, 4, 3, hairDark);
-        px(g, 25, 3, 4, 3, hairDark);
-        px(g, 18, 3, 4, 3, hairMid);
+        // Cabelo castanho escuro bagunçado
+        px(g, 9, 7, 22, 7, hairDark); px(g, 11, 5, 18, 5, hairMid);
+        px(g, 13, 4, 5, 3, hairLight); px(g, 22, 5, 5, 3, hairLight);
+        px(g, 8, 9, 3, 4, hairDark); px(g, 29, 9, 3, 4, hairDark);
+        px(g, 10, 4, 4, 3, hairDark); px(g, 25, 3, 4, 3, hairDark); px(g, 18, 3, 4, 3, hairMid);
 
         if (!isBack) {
-          // Franja sobre a testa
-          px(g, 11, 11, 6, 3, hairDark);
-          px(g, 18, 11, 4, 2, hairMid);
-          px(g, 23, 11, 6, 3, hairDark);
-
-          const exShift = dir === 'right' ? 2 : (dir === 'left' ? -2 : 0);
+          px(g, 11, 11, 6, 3, hairDark); px(g, 18, 11, 4, 2, hairMid); px(g, 23, 11, 6, 3, hairDark);
           if (!isSide) {
-            px(g, 14, 16, 4, 4, eyeDark);
-            px(g, 15, 16, 2, 2, '#ffffff');
-            px(g, 22, 16, 4, 4, eyeDark);
-            px(g, 23, 16, 2, 2, '#ffffff');
-            px(g, 12, 19, 2, 2, blush);
-            px(g, 26, 19, 2, 2, blush);
+            px(g, 14, 16, 4, 4, eye); px(g, 15, 16, 2, 2, eyeBrown); px(g, 15, 16, 2, 2, '#fff');
+            px(g, 22, 16, 4, 4, eye); px(g, 23, 16, 2, 2, eyeBrown); px(g, 23, 16, 2, 2, '#fff');
+            px(g, 12, 19, 2, 2, blush); px(g, 26, 19, 2, 2, blush);
             px(g, 18, 20, 4, 1, '#9c4e43');
           } else {
-            px(g, 19 + exShift, 16, 4, 4, eyeDark);
-            px(g, 20 + exShift, 16, 2, 2, '#ffffff');
-            px(g, 17 + exShift, 19, 2, 2, blush);
-            px(g, 21 + exShift, 20, 2, 1, '#9c4e43');
+            const ex = dir === 'right' ? 2 : -2;
+            px(g, 19 + ex, 16, 4, 4, eye); px(g, 20 + ex, 16, 2, 2, '#fff');
+            px(g, 17 + ex, 19, 2, 2, blush); px(g, 21 + ex, 20, 2, 1, '#9c4e43');
           }
         } else {
-          px(g, 10, 8, 20, 14, hairDark);
-          px(g, 12, 9, 16, 11, hairMid);
-          px(g, 14, 11, 12, 2, hairLight);
+          px(g, 10, 8, 20, 14, hairDark); px(g, 12, 9, 16, 11, hairMid); px(g, 14, 11, 12, 2, hairLight);
         }
 
-        applyOutline(g, W, H, OUTLINE);
-
+        applyOutline(g, W, H);
         if (dir === 'left') {
-          const flipped = createPixelCanvas(W, H);
-          flipped.g.translate(W, 0);
-          flipped.g.scale(-1, 1);
-          flipped.g.drawImage(c, 0, 0);
-          spriteCache.set(key, flipped.c);
-          return flipped.c;
+          const f = makeCanvas(W, H);
+          f.g.translate(W, 0); f.g.scale(-1, 1); f.g.drawImage(c, 0, 0);
+          spriteCache.set(key, f.c); return f.c;
         }
-        spriteCache.set(key, c);
-        return c;
+        spriteCache.set(key, c); return c;
+      }
+
+      // JOÃO — TOTALMENTE SEM ÓCULOS
+      function getJoaoSprite(dir = 'down', frame = 0) {
+        const key = `joao_${dir}_${frame}`;
+        if (spriteCache.has(key)) return spriteCache.get(key);
+
+        const W = 40, H = 56;
+        const { c, g } = makeCanvas(W, H);
+
+        const hairDark = '#241612', hairMid = '#3f2820', hairLight = '#634336';
+        const skin = '#e8b996', skinSh = '#cb926d', blush = '#dc9082';
+        const eye = '#1d110c', eyeBrown = '#4b2a1d';
+        const silver = '#d4dae0';
+        const cream = '#f2e6d0', creamSh = '#d6c6a9', sleevePrint = '#5b5350';
+        const teeDark = '#2c292b', teeMid = '#413d40', teeHi = '#595357', teePrint = '#b9b4b8';
+        const cargoDark = '#252627', cargoMid = '#37383a', cargoHi = '#4c4e52';
+        const shoeDark = '#222426', shoeWhite = '#f4f6f7', shoeTeal = '#2a8f82';
+
+        const isBack = dir === 'up', isSide = dir === 'left' || dir === 'right';
+        const step = frame === 1 ? 2 : (frame === 2 ? -2 : 0);
+        const lO = step > 0 ? -1 : 0, rO = step < 0 ? -1 : 0;
+
+        // Calça cargo larga escura + tênis preto/verde-água/branco
+        if (!isSide) {
+          px(g, 11, 36 + lO, 8, 12, cargoDark); px(g, 12, 36 + lO, 6, 11, cargoMid); px(g, 10, 41 + lO, 3, 4, cargoHi);
+          px(g, 21, 36 + rO, 8, 12, cargoDark); px(g, 22, 36 + rO, 6, 11, cargoMid); px(g, 27, 41 + rO, 3, 4, cargoHi);
+          px(g, 10, 48 + lO, 9, 4, shoeDark); px(g, 12, 48 + lO, 4, 2, shoeWhite); px(g, 10, 51 + lO, 9, 2, shoeTeal);
+          px(g, 21, 48 + rO, 9, 4, shoeDark); px(g, 24, 48 + rO, 4, 2, shoeWhite); px(g, 21, 51 + rO, 9, 2, shoeTeal);
+        } else {
+          px(g, 15 + step * 0.5, 36, 10, 12, cargoDark); px(g, 16 + step * 0.5, 36, 8, 11, cargoMid);
+          px(g, 18 + step * 0.5, 41, 4, 4, cargoHi);
+          px(g, 14 + step * 0.5, 48, 12, 4, shoeDark); px(g, 18 + step * 0.5, 48, 5, 2, shoeWhite); px(g, 14 + step * 0.5, 51, 12, 2, shoeTeal);
+        }
+
+        // Manga longa creme por baixo
+        if (!isSide) {
+          px(g, 7, 29, 4, 9, cream); px(g, 7, 36, 4, 2, creamSh); px(g, 8, 31, 2, 2, sleevePrint); px(g, 8, 38, 3, 3, skin);
+          px(g, 29, 29, 4, 9, cream); px(g, 29, 36, 4, 2, creamSh); px(g, 30, 31, 2, 2, sleevePrint); px(g, 29, 38, 3, 3, skin);
+        } else {
+          px(g, 17 - step * 0.4, 29, 6, 9, cream); px(g, 19 - step * 0.4, 32, 2, 3, sleevePrint); px(g, 18 - step * 0.4, 38, 4, 3, skin);
+        }
+
+        // Camiseta oversized cinza-chumbo
+        px(g, 9, 24, 22, 14, teeDark); px(g, 10, 24, 20, 12, teeMid); px(g, 11, 25, 18, 4, teeHi);
+        if (!isSide) {
+          px(g, 6, 25, 5, 6, teeDark); px(g, 7, 25, 4, 4, teeMid);
+          px(g, 29, 25, 5, 6, teeDark); px(g, 29, 25, 4, 4, teeMid);
+        }
+        if (!isBack) {
+          px(g, 14, 28, 12, 1, teePrint);
+          px(g, 15, 30, 3, 4, teePrint); px(g, 22, 30, 3, 4, teePrint);
+          px(g, 19, 31, 2, 2, '#8b8589');
+          px(g, 14, 35, 12, 1, '#9d979b');
+        }
+
+        // Pescoço e correntinha prateada
+        px(g, 17, 22, 6, 3, skinSh);
+        if (!isBack) {
+          px(g, 15, 24, 10, 1, silver); px(g, 16, 25, 8, 1, silver); px(g, 19, 26, 2, 2, silver);
+        }
+
+        // Rosto LIMPO (sem óculos!)
+        px(g, 12, 10, 16, 13, skin); px(g, 13, 21, 14, 2, skinSh);
+
+        // Cabelo castanho escuro bagunçado/ondulado
+        px(g, 9, 5, 22, 8, hairDark); px(g, 11, 4, 18, 5, hairMid);
+        px(g, 13, 4, 5, 2, hairLight); px(g, 22, 5, 5, 2, hairLight);
+        px(g, 8, 8, 3, 5, hairDark); px(g, 29, 8, 3, 5, hairDark);
+        px(g, 10, 3, 4, 3, hairDark); px(g, 25, 2, 4, 3, hairDark); px(g, 17, 2, 5, 3, hairMid);
+
+        if (!isBack) {
+          px(g, 11, 10, 6, 3, hairDark); px(g, 18, 10, 4, 2, hairMid); px(g, 23, 10, 6, 3, hairDark);
+          if (!isSide) {
+            px(g, 14, 14, 4, 1, hairDark); px(g, 22, 14, 4, 1, hairDark); // sobrancelhas
+            px(g, 14, 15, 4, 4, eye); px(g, 15, 16, 2, 2, eyeBrown); px(g, 15, 15, 2, 2, '#fff');
+            px(g, 22, 15, 4, 4, eye); px(g, 23, 16, 2, 2, eyeBrown); px(g, 23, 15, 2, 2, '#fff');
+            px(g, 12, 19, 2, 1, blush); px(g, 26, 19, 2, 1, blush);
+            px(g, 17, 20, 6, 1, '#8c4338'); px(g, 18, 20, 4, 1, '#fff7ed');
+          } else {
+            const ex = dir === 'right' ? 2 : -2;
+            px(g, 19 + ex, 14, 4, 1, hairDark);
+            px(g, 19 + ex, 15, 4, 4, eye); px(g, 20 + ex, 15, 2, 2, '#fff');
+            px(g, 17 + ex, 19, 2, 1, blush); px(g, 20 + ex, 20, 3, 1, '#8c4338');
+          }
+        } else {
+          px(g, 10, 7, 20, 14, hairDark); px(g, 12, 8, 16, 11, hairMid); px(g, 14, 10, 12, 2, hairLight);
+        }
+
+        applyOutline(g, W, H);
+        if (dir === 'left') {
+          const f = makeCanvas(W, H);
+          f.g.translate(W, 0); f.g.scale(-1, 1); f.g.drawImage(c, 0, 0);
+          spriteCache.set(key, f.c); return f.c;
+        }
+        spriteCache.set(key, c); return c;
       }
 
       function getNoahSprite(dir = 'right', wag = 0) {
         const key = `noah_${dir}_${wag}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
         const W = 36, H = 32;
-        const { c, g } = createPixelCanvas(W, H);
+        const { c, g } = makeCanvas(W, H);
+        const furDark = '#b87d32', furMid = '#e5ae53', furLight = '#f6d483', furHi = '#fce8b0';
+        const nose = '#26140e', collar = '#d8455c', collarHi = '#f06e82', gold = '#ffd166';
 
-        const furDark = '#b87d32';
-        const furMid = '#e5ae53';
-        const furLight = '#f6d483';
-        const furHi = '#fce8b0';
-        const nose = '#26140e';
-        const collar = '#d8455c';
-        const collarHi = '#f06e82';
-        const gold = '#ffd166';
+        const wy = wag ? -2 : 0;
+        px(g, 5, 16 + wy, 5, 4, furMid); px(g, 4, 14 + wy, 4, 3, furLight);
+        px(g, 9, 17, 18, 10, furDark); px(g, 10, 17, 16, 8, furMid); px(g, 12, 18, 12, 5, furLight);
+        px(g, 11, 25, 4, 4, furMid); px(g, 17, 25, 4, 4, furMid); px(g, 23, 24, 4, 5, furDark);
+        px(g, 12, 16, 12, 3, collar); px(g, 13, 16, 10, 1, collarHi);
+        px(g, 17, 18, 3, 3, gold); px(g, 18, 19, 1, 1, '#fffaf0');
+        px(g, 10, 5, 16, 12, furMid); px(g, 12, 4, 12, 10, furLight); px(g, 14, 5, 8, 3, furHi);
+        px(g, 7, 7, 4, 8, furDark); px(g, 25, 7, 4, 8, furDark);
+        px(g, 13, 9, 3, 3, nose); px(g, 14, 9, 1, 1, '#fff');
+        px(g, 20, 9, 3, 3, nose); px(g, 21, 9, 1, 1, '#fff');
+        px(g, 16, 12, 4, 3, nose); px(g, 16, 15, 4, 2, '#f07186');
 
-        // Rabo fofinho abanando
-        const wagY = wag ? -2 : 0;
-        px(g, 5, 16 + wagY, 5, 4, furMid);
-        px(g, 4, 15 + wagY, 4, 3, furLight);
-
-        // Corpo peludo sentado
-        px(g, 9, 17, 18, 10, furDark);
-        px(g, 10, 17, 16, 8, furMid);
-        px(g, 12, 18, 12, 5, furLight);
-
-        // Patinhas da frente e traseira
-        px(g, 11, 25, 4, 4, furMid);
-        px(g, 11, 28, 4, 1, furDark);
-        px(g, 17, 25, 4, 4, furMid);
-        px(g, 17, 28, 4, 1, furDark);
-        px(g, 23, 24, 4, 5, furDark);
-
-        // Coleira vermelha com medalha dourada
-        px(g, 12, 16, 12, 3, collar);
-        px(g, 13, 16, 10, 1, collarHi);
-        px(g, 17, 18, 3, 3, gold);
-        px(g, 18, 19, 1, 1, '#fffaf0');
-
-        // Cabeça do Golden Retriever
-        px(g, 10, 5, 16, 12, furMid);
-        px(g, 12, 4, 12, 10, furLight);
-        px(g, 14, 5, 8, 3, furHi);
-
-        // Orelhas caídas e felpudas
-        px(g, 7, 7, 4, 8, furDark);
-        px(g, 8, 8, 2, 6, furMid);
-        px(g, 25, 7, 4, 8, furDark);
-        px(g, 26, 8, 2, 6, furMid);
-
-        // Olhos expressivos e focinho
-        px(g, 13, 9, 3, 3, nose);
-        px(g, 14, 9, 1, 1, '#ffffff');
-        px(g, 20, 9, 3, 3, nose);
-        px(g, 21, 9, 1, 1, '#ffffff');
-        px(g, 16, 12, 4, 3, nose);
-        px(g, 17, 12, 1, 1, '#6e4e44');
-        // Língua fofa
-        px(g, 17, 15, 2, 2, '#f07186');
-
-        applyOutline(g, W, H, OUTLINE);
-
+        applyOutline(g, W, H);
         if (dir === 'left') {
-          const flipped = createPixelCanvas(W, H);
-          flipped.g.translate(W, 0);
-          flipped.g.scale(-1, 1);
-          flipped.g.drawImage(c, 0, 0);
-          spriteCache.set(key, flipped.c);
-          return flipped.c;
+          const f = makeCanvas(W, H);
+          f.g.translate(W, 0); f.g.scale(-1, 1); f.g.drawImage(c, 0, 0);
+          spriteCache.set(key, f.c); return f.c;
         }
-        spriteCache.set(key, c);
-        return c;
+        spriteCache.set(key, c); return c;
       }
 
-      // Retratos grandes (48x48) para a caixa de diálogo
       const portraitCanvas = document.getElementById('portrait-canvas');
       const pCtx = portraitCanvas.getContext('2d');
-
       function drawPortrait(who) {
         pCtx.imageSmoothingEnabled = false;
         pCtx.clearRect(0, 0, 48, 48);
         pCtx.fillStyle = '#efd9ae';
         pCtx.fillRect(0, 0, 48, 48);
-
         if (who === 'noah') {
-          const spr = getNoahSprite('right', 0);
-          pCtx.drawImage(spr, 0, 0, 36, 22, -2, 6, 52, 36);
+          pCtx.drawImage(getNoahSprite('right', 0), 0, 0, 36, 22, -2, 6, 52, 36);
           return;
         }
-        const spr = who === 'jota' ? getJotaSprite('down', 0) : getMaduSprite('down', 0);
+        const spr = who === 'joao' ? getJoaoSprite('down', 0) : getMaduSprite('down', 0);
         pCtx.drawImage(spr, 4, 2, 32, 30, -2, 2, 52, 48);
       }
 
       // ============================================================
-      // 4. ESTADO DO JOGO, MISSÕES E LOCALSTORAGE
+      // 4. ESTADO DO JOGO, 6 MISSÕES E LOCALSTORAGE
       // ============================================================
-      const SAVE_KEY = 'praia_do_noah_save_v4';
+      const SAVE_KEY = 'nosso_fim_de_tarde_v5';
       let started = false;
       let time = 0;
       let lastTs = 0;
       let stepTimer = 0;
       let dialogueOpen = false;
-      let timeModeIndex = 0; // 0: Dia solar, 1: Tarde dourada, 2: Noite com vaga-lumes
+      let endingUnlocked = false;
+      let timeModeIndex = 0;
       const TIME_MODES = [
         { label: '☀️ Dia', tint: 'rgba(255, 248, 220, 0.04)' },
         { label: '🌅 Tarde', tint: 'rgba(255, 160, 92, 0.16)' },
         { label: '🌙 Noite', tint: 'rgba(32, 40, 84, 0.36)' }
       ];
 
-      let state = {
+      const LOVE_LINES = [
+        'Você tá linda hoje, sabia? Adoro passar esse tempinho com você.',
+        'Meu bem, obrigado por estar comigo. Tudo fica mais leve do seu lado.',
+        'Olha como o Noah fica feliz só de ver a gente junto ❤️'
+      ];
+      let loveLineIdx = 0;
+
+      const cutscene = { active: false, timer: 0 };
+
+      const state = {
         shellsCollected: 0,
         hasToy: false,
-        hasBottle: false,
+        hasFruit: false,
         picnicReady: false,
-        mailboxOpened: false,
         quests: {
-          talkJota: { title: '1. Oi, Jota!', desc: 'Fale com o Jota perto do banco da praia (ou aperte C).', done: false },
-          petNoah: { title: '2. Carinho no Noah', desc: 'Encontre e faça carinho no nosso Golden Retriever.', done: false },
-          shells: { title: '3. Conchas Raras (0/3)', desc: 'Colete as 3 conchas brilhantes espalhadas pela areia.', done: false },
-          garden: { title: '4. Horta de Flores', desc: 'Regue os 4 canteiros no jardim perto da casinha.', done: false },
-          toyPicnic: { title: '5. Brinquedo & Piquenique', desc: 'Ache o brinquedo no bosque e monte o piquenique.', done: false },
-          letter: { title: '6. Carta Secreta', desc: 'Complete as 5 missões e abra a caixa de correio.', done: false }
+          q1: { title: '1. Falar com o João', desc: 'Converse com o João na praia (ou aperte C).', done: false },
+          q2: { title: '2. Fazer carinho no Noah', desc: 'Encontre e faça carinho no nosso filho.', done: false },
+          q3: { title: '3. Coletar conchas (0/3)', desc: 'Pegue as 3 conchas brilhantes na areia da praia.', done: false },
+          q4: { title: '4. Regar/colher flores', desc: 'Suba para a Zona 2 e regue os 4 canteiros.', done: false },
+          q5: { title: '5. Frutas na árvore alta', desc: 'Na Zona 2, chame o João (C) perto da árvore alta.', done: false },
+          q6: { title: '6. Brinquedo do Noah', desc: 'Encontre a bolinha perdida do Noah no bosque.', done: false },
+          q7: { title: '7. Ler a carta no mirante', desc: 'Suba para a Zona 3 e abra a caixa de correio.', done: false }
         }
       };
+
+      const shells = [
+        { x: 250, y: 420, col: '#c8a2f8', name: 'Concha Roxa', collected: false },
+        { x: 430, y: 485, col: '#f79ab4', name: 'Concha Rosa', collected: false },
+        { x: 760, y: 445, col: '#ffd98a', name: 'Concha Dourada', collected: false }
+      ];
+      const plots = [
+        { x: 350, y: 270, w: 40, h: 32, state: 0, timer: 0, col: '#ff85a1' },
+        { x: 404, y: 270, w: 40, h: 32, state: 0, timer: 0, col: '#ffd166' },
+        { x: 350, y: 318, w: 40, h: 32, state: 0, timer: 0, col: '#c8b6ff' },
+        { x: 404, y: 318, w: 40, h: 32, state: 0, timer: 0, col: '#f4976c' }
+      ];
+      const toySpot = { x: 770, y: 250, found: false };
+      const fruitTree = { x: 250, y: 310, picked: false };
+      const mailbox = { x: 645, y: 295, opened: false };
+      const picnic = { x: 472, y: 270, w: 96, h: 64 };
+      const bench = { x: 616, y: 336, w: 66, h: 26 };
 
       function saveGame() {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify({
+            zone: currentZone,
             shellsCollected: state.shellsCollected,
             hasToy: state.hasToy,
-            hasBottle: state.hasBottle,
+            hasFruit: state.hasFruit,
             picnicReady: state.picnicReady,
-            mailboxOpened: state.mailboxOpened,
+            endingUnlocked,
             done: Object.fromEntries(Object.entries(state.quests).map(([k, v]) => [k, v.done])),
             shells: shells.map((s) => s.collected),
             plots: plots.map((p) => p.state),
-            toyFound: toy.found,
-            bottleFound: bottleSpot.found
+            toyFound: toySpot.found,
+            fruitPicked: fruitTree.picked,
+            mailboxOpened: mailbox.opened
           }));
         } catch (_) {}
       }
@@ -994,24 +1039,23 @@
           const raw = localStorage.getItem(SAVE_KEY);
           if (!raw) return;
           const d = JSON.parse(raw);
+          if (typeof d.zone === 'number') currentZone = Math.max(0, Math.min(2, d.zone));
           state.shellsCollected = d.shellsCollected || 0;
           state.hasToy = !!d.hasToy;
-          state.hasBottle = !!d.hasBottle;
+          state.hasFruit = !!d.hasFruit;
           state.picnicReady = !!d.picnicReady;
-          state.mailboxOpened = !!d.mailboxOpened;
-          if (d.done) {
-            Object.keys(state.quests).forEach((k) => {
-              if (d.done[k]) state.quests[k].done = true;
-            });
-          }
+          endingUnlocked = !!d.endingUnlocked;
+          if (d.done) Object.keys(state.quests).forEach((k) => { if (d.done[k]) state.quests[k].done = true; });
           if (Array.isArray(d.shells)) d.shells.forEach((v, i) => { if (shells[i]) shells[i].collected = !!v; });
           if (Array.isArray(d.plots)) d.plots.forEach((v, i) => { if (plots[i]) plots[i].state = v || 0; });
-          if (d.toyFound) toy.found = true;
-          if (d.bottleFound) bottleSpot.found = true;
+          if (d.toyFound) toySpot.found = true;
+          if (d.fruitPicked) fruitTree.picked = true;
+          if (d.mailboxOpened) mailbox.opened = true;
+          if (endingUnlocked) document.getElementById('btn-minigames').classList.remove('hidden');
         } catch (_) {}
       }
 
-      function resetSave() {
+      function resetGame() {
         try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
         location.reload();
       }
@@ -1022,7 +1066,7 @@
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
       }
 
       function completeQuest(id) {
@@ -1034,123 +1078,85 @@
         saveGame();
       }
 
-      function firstFiveDone() {
+      function firstSixDone() {
         const q = state.quests;
-        return q.talkJota.done && q.petNoah.done && q.shells.done && q.garden.done && q.toyPicnic.done;
+        return q.q1.done && q.q2.done && q.q3.done && q.q4.done && q.q5.done && q.q6.done;
       }
 
       function updateQuestUI() {
-        const keys = ['talkJota', 'petNoah', 'shells', 'garden', 'toyPicnic', 'letter'];
-        state.quests.shells.title = `3. Conchas Raras (${state.shellsCollected}/3)`;
+        const keys = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'];
+        state.quests.q3.title = `3. Coletar conchas (${state.shellsCollected}/3)`;
         const doneCount = keys.filter((k) => state.quests[k].done).length;
-        document.getElementById('quest-badge').textContent = `${doneCount}/6`;
-        document.getElementById('quest-bar').style.width = `${(doneCount / 6) * 100}%`;
-
+        document.getElementById('quest-badge').textContent = `${doneCount}/7`;
+        document.getElementById('quest-bar').style.width = `${(doneCount / 7) * 100}%`;
         document.getElementById('quest-list').innerHTML = keys.map((k) => {
           const q = state.quests[k];
-          const locked = k === 'letter' && !firstFiveDone() && !q.done;
-          return `
-            <div class="p-2 rounded border-2 border-[#3b1e16] ${q.done ? 'bg-[#d9f0c7]' : (locked ? 'bg-[#e7d6b9] opacity-75' : 'bg-[#fff8e6]')}">
-              <div>${q.done ? '✅' : (locked ? '🔒' : '❗')} ${q.title}</div>
-              <div class="text-[11px] text-[#6a432b] mt-0.5">${q.desc}</div>
-            </div>
-          `;
+          const locked = k === 'q7' && !firstSixDone() && !q.done;
+          return `<div class="quest-item ${q.done ? 'done' : (locked ? 'locked' : '')}">
+            <div>${q.done ? '✅' : (locked ? '🔒' : '❗')} ${q.title}</div>
+            <div class="quest-desc">${q.desc}</div>
+          </div>`;
         }).join('');
       }
 
+      function updateMinimap() {
+        const names = ['1. Praia do Pôr do Sol', '2. Trilha do Bosque e Horta', '3. Mirante do Piquenique'];
+        document.getElementById('zone-label').textContent = names[currentZone];
+        [0, 1, 2].forEach((i) => {
+          document.getElementById(`mm-${i}`).classList.toggle('active', i === currentZone);
+        });
+      }
+
       // ============================================================
-      // 5. PERSONAGENS & OBJETOS DO MAPA GRANDE
+      // 5. PERSONAGENS, PARTÍCULAS E TRANSIÇÃO
       // ============================================================
-      const madu = { x: 560, y: 505, speed: 118, facing: 'down', walkTimer: 0, moving: false };
-      const jota = { x: 675, y: 492, homeX: 675, homeY: 492, mode: 'idle', facing: 'down', walkTimer: 0, moving: false, nearTimer: 0 };
-      const noah = { x: 618, y: 522, facing: 'right', wagFast: 0, jump: 0 };
-
-      const house = { x: 240, y: 120, w: 156, h: 108 };
-      const plots = [
-        { x: 432, y: 196, w: 38, h: 30, state: 0, timer: 0, col: '#ff85a1' },
-        { x: 482, y: 196, w: 38, h: 30, state: 0, timer: 0, col: '#ffd166' },
-        { x: 432, y: 238, w: 38, h: 30, state: 0, timer: 0, col: '#c8b6ff' },
-        { x: 482, y: 238, w: 38, h: 30, state: 0, timer: 0, col: '#f4976c' }
-      ];
-      const bench = { x: 706, y: 430, w: 66, h: 28 };
-      const sign = { x: 454, y: 452 };
-      const shells = [
-        { x: 374, y: 550, color: '#c8a2f8', collected: false, name: 'Concha Roxa' },
-        { x: 540, y: 590, color: '#f79ab4', collected: false, name: 'Concha Rosa' },
-        { x: 804, y: 562, color: '#ffd98a', collected: false, name: 'Concha Dourada' }
-      ];
-      const pier = { x: 960, y: 530, w: 64, h: 170 };
-      const bottleSpot = { x: 992, y: 690, found: false };
-      const toy = { x: 1030, y: 235, found: false };
-      const picnic = { x: 196, y: 316, w: 92, h: 60 };
-      const mailbox = { x: 316, y: 326, w: 22, h: 32 };
-
-      const trees = [
-        [100, 120], [170, 90], [600, 110], [740, 120],
-        [860, 150], [950, 115], [1080, 130], [1180, 175],
-        [910, 270], [1150, 285], [1060, 345], [840, 330],
-        [110, 360], [620, 320]
-      ];
-      const bushes = [
-        [758, 424], [790, 434], [430, 422], [1160, 422]
-      ];
-
-      const obstacles = [
-        { x: house.x + 6, y: house.y + 24, w: house.w - 12, h: house.h - 26 },
-        { x: bench.x, y: bench.y, w: bench.w, h: bench.h - 4 },
-        { x: sign.x, y: sign.y + 8, w: 12, h: 14 },
-        { x: mailbox.x, y: mailbox.y + 8, w: 22, h: 22 }
-      ];
-      for (const [tx, ty] of trees) obstacles.push({ x: tx - 14, y: ty - 6, w: 28, h: 22 });
+      const madu = { x: 470, y: 405, speed: 122, facing: 'down', walkTimer: 0, moving: false };
+      const joao = { x: 565, y: 392, homeX: 565, homeY: 392, mode: 'idle', facing: 'down', walkTimer: 0, moving: false, nearTimer: 0 };
+      const noah = { x: 650, y: 438, facing: 'left', wagFast: 0, jump: 0 };
 
       const particles = [];
-      const smoke = [];
-      const fireflies = Array.from({ length: 42 }, () => ({
-        x: Math.random() * MAP_W,
-        y: Math.random() * (MAP_H - 210),
-        vx: (Math.random() - 0.5) * 14,
-        vy: -3 - Math.random() * 5,
-        phase: Math.random() * Math.PI * 2
-      }));
-
-      const sandDots = Array.from({ length: 160 }, (_, i) => ({
-        x: 16 + ((i * 97) % (MAP_W - 32)),
-        y: 416 + ((i * 43) % 180),
-        c: i % 3 === 0 ? '#e0be86' : '#f9e7c3'
-      }));
-
-      const grassDecor = Array.from({ length: 180 }, (_, i) => ({
-        x: 24 + ((i * 113) % (MAP_W - 48)),
-        y: 28 + ((i * 67) % 360),
-        kind: i % 6 === 0 ? 'flower' : (i % 2 === 0 ? 'tuft' : 'dot'),
-        col: i % 12 === 0 ? '#ffc2d4' : (i % 18 === 0 ? '#fff3a8' : '#63a049')
-      }));
-
       function spawnBurst(x, y, kind = 'heart', count = 8) {
         for (let i = 0; i < count; i++) {
           particles.push({
-            x: x + (Math.random() - 0.5) * 22,
+            x: x + (Math.random() - 0.5) * 20,
             y: y + (Math.random() - 0.5) * 12,
-            vx: (Math.random() - 0.5) * (kind === 'confetti' ? 88 : 34),
-            vy: -28 - Math.random() * (kind === 'confetti' ? 62 : 28),
-            life: 1.0 + Math.random() * 0.7,
-            maxLife: 1.7,
-            kind,
-            col: ['#ff6f91', '#ffd166', '#68b0ab', '#c8b6ff', '#ff9671'][i % 5]
+            vx: (Math.random() - 0.5) * 36,
+            vy: -28 - Math.random() * 28,
+            life: 1.0 + Math.random() * 0.6,
+            maxLife: 1.6,
+            kind
           });
         }
       }
 
+      function changeZone(nextZone, spawnX, spawnY, label) {
+        if (isTransitioning) return;
+        isTransitioning = true;
+        const ov = document.getElementById('loading-overlay');
+        document.getElementById('loading-text').textContent = label;
+        ov.classList.add('active');
+        setTimeout(() => {
+          currentZone = nextZone;
+          madu.x = spawnX; madu.y = spawnY;
+          joao.x = spawnX + 90; joao.y = spawnY + 10;
+          joao.homeX = joao.x; joao.homeY = joao.y; joao.mode = 'idle';
+          noah.x = spawnX - 60; noah.y = spawnY + 24;
+          updateMinimap();
+          saveGame();
+          setTimeout(() => {
+            ov.classList.remove('active');
+            isTransitioning = false;
+          }, 240);
+        }, 280);
+      }
+
       // ============================================================
-      // 6. DIÁLOGOS & COMPANHEIRO SOB DEMANDA (JOTA)
+      // 6. DIÁLOGOS & "CHAMAR JOÃO"
       // ============================================================
       const dialogueBox = document.getElementById('dialogue-box');
-      const dialogueSpeaker = document.getElementById('dialogue-speaker');
-      const dialogueText = document.getElementById('dialogue-text');
-
       function openDialogue(speaker, text, who = 'madu') {
-        dialogueSpeaker.textContent = speaker;
-        dialogueText.textContent = text;
+        document.getElementById('dialogue-speaker').textContent = speaker;
+        document.getElementById('dialogue-text').textContent = text;
         drawPortrait(who);
         dialogueBox.classList.add('open');
         dialogueOpen = true;
@@ -1162,77 +1168,108 @@
       }
       dialogueBox.addEventListener('click', closeDialogue);
 
-      function getJotaTip() {
+      function getTip() {
         const q = state.quests;
-        if (!q.petNoah.done) return 'Vai lá fazer um carinho no Noah! Nosso menino tá doido por atenção.';
-        if (!q.shells.done) return `Faltam ${3 - state.shellsCollected} conchas brilhantes espalhadas aqui pela areia!`;
-        if (!q.garden.done) return 'A horta lá em cima perto da casinha tá precisando de água!';
-        if (!q.toyPicnic.done) return state.hasToy ? 'Agora leva as coisas lá pra toalha de piquenique!' : 'Procura o brinquedo vermelho do Noah lá no bosque ao nordeste!';
-        if (!q.letter.done) return 'Tudo pronto, amor! Abre a caixa de correio lá perto do piquenique ❤️';
-        return 'Adorei passar esse dia na praia com você e o Noah! ❤️';
+        if (!q.q2.done) return 'Vai lá fazer carinho no Noah, nosso filho tá te esperando na areia!';
+        if (!q.q3.done) return `Ainda faltam ${3 - state.shellsCollected} conchas aqui na praia.`;
+        if (!q.q4.done) return 'Sobe pela trilha pra Zona 2 e rega os 4 canteiros de flores!';
+        if (!q.q5.done) return 'Chega perto da árvore alta na Zona 2 e me chama (C) que eu alcanço as frutas pra você!';
+        if (!q.q6.done) return 'Procura a bolinha vermelha do Noah lá no bosque da Zona 2.';
+        if (!q.q7.done) return 'Agora sobe pro Mirante (Zona 3) e abre a caixa de correio! ❤️';
+        return LOVE_LINES[loveLineIdx++ % LOVE_LINES.length];
       }
 
-      function callJota() {
+      function callJoao() {
         ensureAudio();
-        if (!started || dialogueOpen) return;
+        if (!started || dialogueOpen || cutscene.active) return;
         SFX.call();
-        jota.mode = 'coming';
-        jota.nearTimer = 4.5;
-        showToast('📣 Jota está vindo te ajudar!');
+        joao.mode = 'coming';
+        joao.nearTimer = 4.5;
+        showToast('📣 João está indo até você!');
+      }
+
+      function tryPickFruitWithJoao() {
+        if (fruitTree.picked) return false;
+        fruitTree.picked = true;
+        state.hasFruit = true;
+        spawnBurst(fruitTree.x, fruitTree.y - 36, 'heart', 10);
+        SFX.quest();
+        completeQuest('q5');
+        openDialogue('João', 'Deixa comigo, amor! Peguei as frutas mais doces do galho alto pro nosso piquenique. ❤️', 'joao');
+        return true;
+      }
+
+      function callJoao() {
+        ensureAudio();
+        if (!started || dialogueOpen || cutscene.active) return;
+        SFX.call();
+        joao.mode = 'coming';
+        joao.nearTimer = 4.5;
+        showToast('📣 João está indo até você!');
       }
 
       // ============================================================
-      // 7. INTERAÇÕES E MISSÕES
+      // 7. INTERAÇÕES
       // ============================================================
       function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
 
       function getInteractables() {
         const list = [
-          { id: 'jota', label: 'Conversar com Jota ❤️', x: jota.x, y: jota.y, r: 44 },
-          { id: 'noah', label: 'Carinho no Noah 🐾', x: noah.x, y: noah.y, r: 42 },
-          { id: 'picnic', label: state.hasToy ? 'Montar piquenique 🍓' : 'Toalha de piquenique ☕', x: picnic.x + picnic.w / 2, y: picnic.y + picnic.h / 2, r: 52 },
-          { id: 'mailbox', label: firstFiveDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x + 11, y: mailbox.y + 12, r: 42 }
+          { id: 'joao', label: 'Conversar com João ❤️', x: joao.x, y: joao.y, r: 52 },
+          { id: 'noah', label: 'Carinho no Noah 🐾', x: noah.x, y: noah.y, r: 48 }
         ];
-        shells.forEach((s, i) => {
-          if (!s.collected) list.push({ id: `shell_${i}`, idx: i, label: `Pegar ${s.name} 🐚`, x: s.x, y: s.y, r: 34 });
-        });
-        plots.forEach((p, i) => {
-          let label = 'Regar canteiro 💧';
-          if (p.state === 1) label = 'Crescendo... 🌱';
-          if (p.state === 2) label = 'Colher flor 🌸';
-          if (p.state === 3) label = 'Já colhido ✨';
-          list.push({ id: `plot_${i}`, idx: i, label, x: p.x + p.w / 2, y: p.y + p.h / 2, r: 36 });
-        });
-        if (!toy.found) list.push({ id: 'toy', label: 'Pegar brinquedo do Noah 🎾', x: toy.x, y: toy.y, r: 36 });
-        if (!bottleSpot.found) list.push({ id: 'bottle', label: 'Abrir garrafa no píer 🧴', x: bottleSpot.x, y: bottleSpot.y, r: 40 });
+        if (currentZone === 0) {
+          shells.forEach((s, i) => {
+            if (!s.collected) list.push({ id: `shell_${i}`, idx: i, label: `Pegar ${s.name} 🐚`, x: s.x, y: s.y, r: 40 });
+          });
+        } else if (currentZone === 1) {
+          plots.forEach((p, i) => {
+            let lbl = 'Regar canteiro 💧';
+            if (p.state === 1) lbl = 'Crescendo... 🌱';
+            if (p.state === 2) lbl = 'Colher flor 🌸';
+            if (p.state === 3) lbl = 'Já colhido ✨';
+            list.push({ id: `plot_${i}`, idx: i, label: lbl, x: p.x + p.w / 2, y: p.y + p.h / 2, r: 40 });
+          });
+          if (!fruitTree.picked) list.push({ id: 'fruit_tree', label: 'Árvore alta (frutas) 🧺', x: fruitTree.x, y: fruitTree.y + 10, r: 58 });
+          if (!toySpot.found) list.push({ id: 'toy', label: 'Pegar brinquedo do Noah 🎾', x: toySpot.x, y: toySpot.y, r: 44 });
+        } else {
+          list.push({ id: 'mailbox', label: firstSixDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x, y: mailbox.y, r: 52 });
+          list.push({ id: 'picnic', label: 'Toalha de piquenique ☕', x: picnic.x + picnic.w / 2, y: picnic.y + picnic.h / 2, r: 60 });
+        }
         return list;
       }
 
-      function getNearestInteractable() {
-        let best = null, bestD = Infinity;
+      function getNearest() {
+        let best = null, bd = Infinity;
         for (const it of getInteractables()) {
           const d = dist(madu.x, madu.y, it.x, it.y);
-          if (d <= it.r && d < bestD) { best = it; bestD = d; }
+          if (d <= it.r && d < bd) { best = it; bd = d; }
         }
         return best;
       }
 
       function interact(it) {
         if (!it) return;
-        if (it.id === 'jota') {
-          spawnBurst(jota.x, jota.y - 28, 'heart', 8);
+        if (it.id === 'joao') {
+          if (currentZone === 1 && !fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 120) {
+            tryPickFruitWithJoao();
+            return;
+          }
+          spawnBurst(joao.x, joao.y - 30, 'heart', 8);
           SFX.heart();
-          completeQuest('talkJota');
-          openDialogue('Jota ❤️', getJotaTip(), 'jota');
+          const line = state.quests.q1.done
+            ? `${LOVE_LINES[loveLineIdx++ % LOVE_LINES.length]} (${getTip()})`
+            : 'Oi, amor! Que bom te ver aqui. Vamos curtir esse fim de tarde com o nosso filho?';
+          completeQuest('q1');
+          openDialogue('João', line, 'joao');
           return;
         }
         if (it.id === 'noah') {
-          noah.wagFast = 3.5;
-          noah.jump = 0.65;
+          noah.wagFast = 3.5; noah.jump = 0.65;
           spawnBurst(noah.x, noah.y - 16, 'heart', 8);
           SFX.heart();
-          completeQuest('petNoah');
-          openDialogue('Noah 🐾', 'Au au! Nosso Golden Retriever tá muito feliz com o seu carinho!', 'noah');
+          completeQuest('q2');
+          openDialogue('Noah', 'Au au! Nosso filho abanou o rabo todo feliz com o seu carinho!', 'noah');
           return;
         }
         if (it.id.startsWith('shell_')) {
@@ -1241,7 +1278,7 @@
           state.shellsCollected++;
           spawnBurst(s.x, s.y, 'sparkle', 8);
           SFX.water();
-          if (state.shellsCollected >= 3) completeQuest('shells');
+          if (state.shellsCollected >= 3) completeQuest('q3');
           else { updateQuestUI(); saveGame(); }
           openDialogue('Madu', `Achei a ${s.name}! (${state.shellsCollected}/3)`, 'madu');
           return;
@@ -1249,91 +1286,279 @@
         if (it.id.startsWith('plot_')) {
           const p = plots[it.idx];
           if (p.state === 0) {
-            p.state = 1;
-            p.timer = 2.4;
-            spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'water', 10);
-            SFX.water();
-            showToast('💧 Canteiro regado!');
+            p.state = 1; p.timer = 2.0;
+            spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'water', 9);
+            SFX.water(); showToast('💧 Canteiro regado!');
+            if (plots.every((pl) => pl.state >= 1)) completeQuest('q4');
             saveGame();
           } else if (p.state === 2) {
             p.state = 3;
             spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'heart', 8);
             SFX.heart();
-            if (plots.every((pl) => pl.state >= 1)) completeQuest('garden');
-            else saveGame();
+            completeQuest('q4');
             openDialogue('Madu', 'Que flor linda! Nosso jardim ficou maravilhoso.', 'madu');
           }
           return;
         }
-        if (it.id === 'toy') {
-          toy.found = true;
-          state.hasToy = true;
-          spawnBurst(toy.x, toy.y, 'sparkle', 10);
-          SFX.quest();
-          saveGame();
-          openDialogue('Madu', 'Achei o brinquedo favorito do Noah! Agora vamos montar o piquenique.', 'madu');
-          return;
-        }
-        if (it.id === 'bottle') {
-          bottleSpot.found = true;
-          state.hasBottle = true;
-          spawnBurst(bottleSpot.x, bottleSpot.y, 'heart', 10);
-          SFX.heart();
-          saveGame();
-          openDialogue('Bilhete na Garrafa', '"Você é o meu lugar favorito no mundo." — Jota', 'jota');
-          return;
-        }
-        if (it.id === 'picnic') {
-          if (state.hasToy || state.picnicReady) {
-            state.picnicReady = true;
-            spawnBurst(picnic.x + picnic.w / 2, picnic.y + 18, 'heart', 10);
-            SFX.heart();
-            completeQuest('toyPicnic');
-            openDialogue('Piquenique ☕', 'Piquenique prontinho na sombra! Agora é só abrir a caixa de correio.', 'madu');
+        if (it.id === 'fruit_tree') {
+          if (dist(joao.x, joao.y, fruitTree.x, fruitTree.y) < 120) {
+            tryPickFruitWithJoao();
           } else {
-            openDialogue('Toalha de Piquenique', 'Primeiro acha o brinquedo do Noah lá no bosque ao nordeste!', 'madu');
+            openDialogue('Madu', 'Essas frutas do piquenique estão muito altas! Vou apertar C para chamar o João e ele me ajudar.', 'madu');
           }
+          return;
+        }
+        if (it.id === 'toy') {
+          toySpot.found = true; state.hasToy = true;
+          spawnBurst(toySpot.x, toySpot.y, 'sparkle', 9);
+          SFX.quest(); completeQuest('q6');
+          openDialogue('Madu', 'Achei o brinquedo favorito do Noah! Agora vamos pro Mirante.', 'madu');
           return;
         }
         if (it.id === 'mailbox') {
-          if (!firstFiveDone()) {
-            openDialogue('Caixa de Correio 💌', 'A carta secreta abre depois que você completar as outras 5 missões!', 'jota');
+          if (!firstSixDone()) {
+            openDialogue('Caixa de Correio', 'Complete as outras 6 missões primeiro pra abrir a carta!', 'joao');
           } else {
-            state.mailboxOpened = true;
-            completeQuest('letter');
-            spawnParticlesFinal();
-            SFX.letter();
-            document.getElementById('letter-modal').classList.add('open');
+            mailbox.opened = true;
+            completeQuest('q7');
+            startEndingCutscene();
           }
+          return;
+        }
+        if (it.id === 'picnic') {
+          if (firstSixDone() && state.quests.q7.done) startEndingCutscene();
+          else openDialogue('Toalha de Piquenique', 'Que vista linda! Termine as missões e leia a carta na caixa de correio.', 'madu');
         }
       }
 
-      function spawnParticlesFinal() {
-        spawnBurst(mailbox.x + 11, mailbox.y, 'heart', 16);
-        spawnBurst(madu.x, madu.y - 24, 'confetti', 28);
+      // ============================================================
+      // 8. CENA DO ABRAÇO E ILUSTRAÇÃO DE COSTAS NO PÔR DO SOL
+      // ============================================================
+      function startEndingCutscene() {
+        timeModeIndex = 1;
+        document.getElementById('btn-time').textContent = TIME_MODES[1].label;
+        cutscene.active = true;
+        cutscene.timer = 0;
+        joao.x = picnic.x + 36; joao.y = picnic.y + 34; joao.facing = 'right';
+        madu.x = picnic.x + 56; madu.y = picnic.y + 34; madu.facing = 'left';
+        noah.x = picnic.x + 48; noah.y = picnic.y + 62; noah.facing = 'right';
+        SFX.ending();
+        spawnBurst(picnic.x + 48, picnic.y + 6, 'heart', 18);
+      }
+
+      function drawEndingIllustration() {
+        const ec = document.getElementById('ending-canvas');
+        const ectx = ec.getContext('2d');
+        ectx.imageSmoothingEnabled = false;
+        const W = ec.width, H = ec.height;
+
+        // Céu em pôr do sol
+        const grad = ectx.createLinearGradient(0, 0, 0, 128);
+        grad.addColorStop(0, '#4f3b6e');
+        grad.addColorStop(0.45, '#d46a6a');
+        grad.addColorStop(0.8, '#f5a65b');
+        grad.addColorStop(1, '#ffe08a');
+        ectx.fillStyle = grad;
+        ectx.fillRect(0, 0, W, 128);
+
+        // Sol baixo no horizonte
+        ectx.fillStyle = '#fff3c4';
+        ectx.beginPath(); ectx.arc(W / 2, 114, 34, Math.PI, 0); ectx.fill();
+
+        // Mar refletindo o pôr do sol
+        ectx.fillStyle = '#255c78'; ectx.fillRect(0, 124, W, 38);
+        ectx.fillStyle = '#f5b067';
+        for (let i = 0; i < 6; i++) {
+          const rw = 66 - i * 8;
+          ectx.fillRect(W / 2 - rw / 2, 128 + i * 5, rw, 3);
+        }
+
+        // Grama do mirante + toalha de piquenique
+        ectx.fillStyle = '#3f6e36'; ectx.fillRect(0, 160, W, 60);
+        ectx.fillStyle = '#538c47'; ectx.fillRect(0, 160, W, 8);
+        for (let tx = 112; tx < 272; tx += 16) {
+          ectx.fillStyle = ((tx / 16) % 2 === 0) ? '#fce8e6' : '#f4b6c2';
+          ectx.fillRect(tx, 174, 16, 40);
+        }
+
+        // Cestinha
+        ectx.fillStyle = '#a86c3d'; ectx.fillRect(122, 178, 22, 14);
+        ectx.fillStyle = '#e85d75'; ectx.fillRect(124, 175, 18, 4);
+
+        // João, Madu e Noah SENTADOS DE COSTAS pro pôr do sol
+        ectx.drawImage(getJoaoSprite('up', 0), 152, 134, 42, 58);
+        ectx.drawImage(getMaduSprite('up', 0), 192, 134, 42, 58);
+        ectx.drawImage(getNoahSprite('right', 0), 236, 158, 34, 30);
+
+        // Coração flutuando acima deles
+        ectx.fillStyle = '#f06284';
+        ectx.fillRect(187, 118, 4, 4); ectx.fillRect(195, 118, 4, 4);
+        ectx.fillRect(185, 122, 16, 4); ectx.fillRect(189, 126, 8, 4);
+      }
+
+      document.getElementById('btn-continue-explore').addEventListener('click', () => {
+        endingUnlocked = true;
+        saveGame();
+        document.getElementById('ending-modal').classList.remove('open');
+        document.getElementById('btn-minigames').classList.remove('hidden');
+        showToast('🎮 Mini-jogos liberados no topo!');
+      });
+      document.getElementById('btn-play-again').addEventListener('click', resetGame);
+
+      // ============================================================
+      // 9. 3 MINI-JOGOS PÓS-FINAL
+      // ============================================================
+      const mgModal = document.getElementById('minigame-modal');
+      const mgMenu = document.getElementById('mg-menu');
+      const mgArea = document.getElementById('mg-play-area');
+      const mgCanvas = document.getElementById('mg-canvas');
+      const mCtx = mgCanvas.getContext('2d');
+      const mgMemGrid = document.getElementById('mg-memory-grid');
+      let activeMg = null, mgRaf = null, mgScore = 0, mgState = {};
+
+      document.getElementById('btn-minigames').addEventListener('click', () => {
+        mgModal.classList.add('open');
+        mgMenu.classList.remove('hidden');
+        mgArea.classList.add('hidden');
+      });
+      document.getElementById('close-minigame').addEventListener('click', () => {
+        activeMg = null; cancelAnimationFrame(mgRaf);
+        mgModal.classList.remove('open');
+      });
+      document.getElementById('mg-back').addEventListener('click', () => {
+        activeMg = null; cancelAnimationFrame(mgRaf);
+        mgMenu.classList.remove('hidden');
+        mgArea.classList.add('hidden');
+      });
+
+      document.querySelectorAll('[data-mg]').forEach((btn) => {
+        btn.addEventListener('click', () => startMiniGame(btn.dataset.mg));
+      });
+
+      function startMiniGame(kind) {
+        activeMg = kind;
+        mgScore = 0;
+        document.getElementById('mg-score').textContent = 'Pontos: 0';
+        mgMenu.classList.add('hidden');
+        mgArea.classList.remove('hidden');
+
+        if (kind === 'flowers') {
+          mgCanvas.classList.add('hidden');
+          mgMemGrid.classList.remove('hidden');
+          document.getElementById('mg-hint').textContent = 'Ache os pares';
+          setupMemoryGame();
+          return;
+        }
+        mgCanvas.classList.remove('hidden');
+        mgMemGrid.classList.add('hidden');
+
+        if (kind === 'shells') {
+          document.getElementById('mg-hint').textContent = 'Clique nas conchas!';
+          mgState = {
+            items: Array.from({ length: 4 }, (_, i) => ({
+              x: 40 + i * 70, y: 90 + (i % 2) * 55,
+              col: ['#c8a2f8', '#f79ab4', '#ffd98a', '#9bf6ff'][i]
+            }))
+          };
+        } else {
+          document.getElementById('mg-hint').textContent = 'Clique para jogar a bolinha';
+          mgState = { nx: 52, ny: 150, bx: 68, by: 156, tx: 68, ty: 156, chasing: false };
+        }
+        mgLoop();
+      }
+
+      function setupMemoryGame() {
+        const icons = ['🌸', '🌻', '🌷', '🌺', '🌸', '🌻', '🌷', '🌺'].sort(() => Math.random() - 0.5);
+        mgMemGrid.innerHTML = '';
+        let first = null, lock = false;
+        icons.forEach((ico) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mem-card';
+          b.textContent = '❓';
+          b.addEventListener('click', () => {
+            if (lock || b.classList.contains('open')) return;
+            b.textContent = ico; b.classList.add('open');
+            if (!first) { first = { b, ico }; return; }
+            if (first.ico === ico) {
+              mgScore++; SFX.heart();
+              document.getElementById('mg-score').textContent = `Pares: ${mgScore}/4`;
+              first = null;
+              if (mgScore === 4) showToast('🌸 Você ganhou a memória das flores!');
+            } else {
+              lock = true;
+              setTimeout(() => {
+                b.textContent = '❓'; b.classList.remove('open');
+                first.b.textContent = '❓'; first.b.classList.remove('open');
+                first = null; lock = false;
+              }, 600);
+            }
+          });
+          mgMemGrid.appendChild(b);
+        });
+      }
+
+      mgCanvas.addEventListener('click', (e) => {
+        const rect = mgCanvas.getBoundingClientRect();
+        const cx = (e.clientX - rect.left) * (320 / rect.width);
+        const cy = (e.clientY - rect.top) * (210 / rect.height);
+        if (activeMg === 'shells') {
+          for (const it of mgState.items) {
+            if (dist(cx, cy, it.x, it.y) < 24) {
+              mgScore++; SFX.water();
+              it.x = 34 + Math.random() * 252; it.y = 78 + Math.random() * 110;
+              document.getElementById('mg-score').textContent = `Pontos: ${mgScore}`;
+              break;
+            }
+          }
+        } else if (activeMg === 'ball' && !mgState.chasing) {
+          mgState.tx = cx; mgState.ty = Math.max(76, cy); mgState.chasing = true; SFX.water();
+        }
+      });
+
+      function mgLoop() {
+        if (!activeMg || activeMg === 'flowers') return;
+        mCtx.imageSmoothingEnabled = false;
+        if (activeMg === 'shells') {
+          mCtx.fillStyle = '#22a6ba'; mCtx.fillRect(0, 0, 320, 60);
+          mCtx.fillStyle = '#f6dfb5'; mCtx.fillRect(0, 60, 320, 150);
+          for (const it of mgState.items) {
+            mCtx.fillStyle = it.col; mCtx.fillRect(it.x - 8, it.y - 6, 16, 12);
+            mCtx.fillStyle = '#fff9d6'; mCtx.fillRect(it.x - 2, it.y - 10, 4, 4);
+          }
+        } else if (activeMg === 'ball') {
+          mCtx.fillStyle = '#78b859'; mCtx.fillRect(0, 0, 320, 210);
+          mCtx.fillStyle = '#f6dfb5'; mCtx.fillRect(0, 115, 320, 95);
+          if (mgState.chasing) {
+            mgState.nx += (mgState.tx - mgState.nx) * 0.08;
+            mgState.ny += (mgState.ty - mgState.ny) * 0.08;
+            mgState.bx += (mgState.tx - mgState.bx) * 0.14;
+            mgState.by += (mgState.ty - mgState.by) * 0.14;
+            if (dist(mgState.nx, mgState.ny, mgState.tx, mgState.ty) < 10) {
+              mgScore++; SFX.heart();
+              document.getElementById('mg-score').textContent = `Pontos: ${mgScore}`;
+              mgState.chasing = false; mgState.bx = 68; mgState.by = 156;
+            }
+          }
+          mCtx.fillStyle = '#e03e52'; mCtx.beginPath(); mCtx.arc(mgState.bx, mgState.by, 7, 0, Math.PI * 2); mCtx.fill();
+          mCtx.drawImage(getNoahSprite('right', 1), mgState.nx - 18, mgState.ny - 20);
+        }
+        mgRaf = requestAnimationFrame(mgLoop);
       }
 
       // ============================================================
-      // 8. CONTROLES
+      // 10. CONTROLES
       // ============================================================
-      const keys = new Set();
-      const touchDirs = new Set();
-
+      const keys = new Set(), touchDirs = new Set();
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
         ensureAudio();
-        if (dialogueOpen) {
-          if (k === ' ' || k === 'e' || k === 'enter') closeDialogue();
-          return;
-        }
-        if (!started) return;
-        if (k === 'c') { callJota(); return; }
+        if (dialogueOpen) { if (k === ' ' || k === 'e' || k === 'enter') closeDialogue(); return; }
+        if (!started || cutscene.active) return;
+        if (k === 'c') { callJoao(); return; }
         if (k === 'm') { document.getElementById('quest-panel').classList.toggle('open'); return; }
-        if (k === ' ' || k === 'e' || k === 'enter') {
-          interact(getNearestInteractable());
-          return;
-        }
+        if (k === ' ' || k === 'e' || k === 'enter') { interact(getNearest()); return; }
         keys.add(k);
       });
       window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -1350,88 +1575,73 @@
         btn.addEventListener('mouseleave', off);
       });
 
-      document.getElementById('touch-jota').addEventListener('click', callJota);
-      document.getElementById('btn-call-jota').addEventListener('click', callJota);
-      document.getElementById('touch-interact').addEventListener('click', (e) => {
-        e.preventDefault();
-        ensureAudio();
-        if (dialogueOpen) closeDialogue();
-        else interact(getNearestInteractable());
+      document.getElementById('touch-joao').addEventListener('click', callJoao);
+      document.getElementById('btn-call-joao').addEventListener('click', callJoao);
+      document.getElementById('touch-interact').addEventListener('click', () => {
+        ensureAudio(); if (dialogueOpen) closeDialogue(); else interact(getNearest());
       });
-
       document.getElementById('btn-play').addEventListener('click', () => {
-        ensureAudio();
-        started = true;
+        ensureAudio(); started = true;
         document.getElementById('start-screen').style.display = 'none';
         document.getElementById('touch-controls').classList.add('active');
+        document.getElementById('minimap-wrap').classList.add('show');
+        updateMinimap();
         SFX.quest();
       });
-
       document.getElementById('btn-sound').addEventListener('click', (e) => {
-        ensureAudio();
-        soundOn = !soundOn;
-        e.currentTarget.textContent = soundOn ? '🔊 Som' : '🔇 Mudo';
+        ensureAudio(); soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '🔊 Som' : '🔇 Mudo';
       });
-      document.getElementById('btn-time').addEventListener('click', (e) => {
-        timeModeIndex = (timeModeIndex + 1) % TIME_MODES.length;
-        e.currentTarget.textContent = TIME_MODES[timeModeIndex].label;
+      const pngInput = document.getElementById('png-input');
+      document.getElementById('btn-load-png').addEventListener('click', () => pngInput.click());
+      pngInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let loaded = 0;
+        files.forEach((file) => {
+          const base = file.name.replace(/\.[^.]+$/, '').toLowerCase();
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            customSprites.set(base, img);
+            loaded++;
+            URL.revokeObjectURL(url);
+            if (loaded === files.length) showToast(`🖼️ ${loaded} sprite(s) carregado(s)!`);
+          };
+          img.onerror = () => URL.revokeObjectURL(url);
+          img.src = url;
+        });
+        pngInput.value = '';
       });
-      document.getElementById('btn-quests').addEventListener('click', () => {
-        document.getElementById('quest-panel').classList.toggle('open');
-      });
-      document.getElementById('close-quests').addEventListener('click', () => {
-        document.getElementById('quest-panel').classList.remove('open');
-      });
-      document.getElementById('close-letter').addEventListener('click', () => {
-        document.getElementById('letter-modal').classList.remove('open');
-      });
-      document.getElementById('btn-reset-save').addEventListener('click', resetSave);
-      document.getElementById('btn-replay-modal').addEventListener('click', resetSave);
-
-      // ============================================================
-      // 9. FÍSICA & ATUALIZAÇÃO
-      // ============================================================
-      function hitsObstacle(x, y) {
-        if (x < 30 || x > MAP_W - 30 || y < 56 || y > 610) {
-          // Permite andar sobre o píer
-          const onPier = x > pier.x + 8 && x < pier.x + pier.w - 8 && y >= pier.y && y < pier.y + pier.h - 10;
-          if (!onPier) return true;
-        }
-        for (const o of obstacles) {
-          if (x + 10 > o.x && x - 10 < o.x + o.w && y + 6 > o.y && y - 6 < o.y + o.h) return true;
-        }
+      function hitsZoneObstacle(x, y) {
+        if (x < 36 || x > ZONE_W - 36 || y < 24) return true;
+        if (currentZone === 0 && y > 528) return true;
+        if (currentZone > 0 && y > ZONE_H - 34) return true;
+        if (currentZone === 0 && dist(x, y, bench.x + bench.w / 2, bench.y + 10) < 26) return true;
+        if (currentZone === 1 && dist(x, y, fruitTree.x, fruitTree.y + 6) < 24) return true;
         return false;
       }
-
-      const hintEl = document.getElementById('interact-hint');
 
       function update(dt) {
         time += dt;
 
-        // Fumaça da chaminé
-        if (Math.random() < dt * 4.5) {
-          smoke.push({ x: house.x + 122, y: house.y - 6, vx: 6 + Math.random() * 6, vy: -14 - Math.random() * 6, r: 3, life: 1.8 });
-        }
-        for (let i = smoke.length - 1; i >= 0; i--) {
-          const s = smoke[i];
-          s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 3; s.life -= dt;
-          if (s.life <= 0) smoke.splice(i, 1);
-        }
-
-        // Crescimento das flores
-        for (const p of plots) {
-          if (p.state === 1) {
-            p.timer -= dt;
-            if (p.timer <= 0) {
-              p.state = 2;
-              spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'sparkle', 6);
-              saveGame();
-            }
+        if (cutscene.active) {
+          cutscene.timer += dt;
+          if (Math.random() < dt * 5) spawnBurst(picnic.x + 48, picnic.y + 10, 'heart', 2);
+          if (cutscene.timer > 2.2) {
+            cutscene.active = false;
+            drawEndingIllustration();
+            document.getElementById('ending-modal').classList.add('open');
           }
         }
 
-        // Movimento Madu
-        if (started && !dialogueOpen && !document.getElementById('letter-modal').classList.contains('open')) {
+        for (const p of plots) {
+          if (p.state === 1) {
+            p.timer -= dt;
+            if (p.timer <= 0) { p.state = 2; spawnBurst(p.x + 20, p.y + 16, 'sparkle', 6); }
+          }
+        }
+
+        if (started && !dialogueOpen && !isTransitioning && !cutscene.active && !document.getElementById('ending-modal').classList.contains('open')) {
           let ix = 0, iy = 0;
           if (keys.has('arrowleft') || keys.has('a') || touchDirs.has('left')) ix--;
           if (keys.has('arrowright') || keys.has('d') || touchDirs.has('right')) ix++;
@@ -1440,322 +1650,202 @@
           if (ix && iy) { ix *= Math.SQRT1_2; iy *= Math.SQRT1_2; }
           madu.moving = !!(ix || iy);
           if (madu.moving) {
-            const nx = madu.x + ix * madu.speed * dt;
-            const ny = madu.y + iy * madu.speed * dt;
-            if (!hitsObstacle(nx, madu.y)) madu.x = nx;
-            if (!hitsObstacle(madu.x, ny)) madu.y = ny;
+            const nx = Math.max(40, Math.min(ZONE_W - 40, madu.x + ix * madu.speed * dt));
+            const ny = Math.max(28, Math.min(currentZone === 0 ? 525 : ZONE_H - 36, madu.y + iy * madu.speed * dt));
+            if (!hitsZoneObstacle(nx, madu.y)) madu.x = nx;
+            if (!hitsZoneObstacle(madu.x, ny)) madu.y = ny;
             madu.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'down' : 'up');
             madu.walkTimer += dt * 10;
             stepTimer -= dt;
             if (stepTimer <= 0) { SFX.step(); stepTimer = 0.24; }
-          } else {
-            madu.walkTimer = 0;
-          }
-        } else {
-          madu.moving = false;
-        }
 
-        // Jota sob demanda
-        if (jota.mode === 'coming') {
-          const dx = madu.x + 42 - jota.x;
-          const dy = madu.y - jota.y;
+            if (madu.y < 52 && madu.x > 440 && madu.x < 600) {
+              if (currentZone === 0) changeZone(1, 520, ZONE_H - 95, 'Subindo para a Trilha do Bosque e Horta...');
+              else if (currentZone === 1) changeZone(2, 520, ZONE_H - 95, 'Chegando ao Mirante do Piquenique...');
+            } else if (madu.y > ZONE_H - 52 && madu.x > 440 && madu.x < 600) {
+              if (currentZone === 1) changeZone(0, 520, 96, 'Voltando para a Praia do Pôr do Sol...');
+              else if (currentZone === 2) changeZone(1, 520, 96, 'Voltando para a Trilha do Bosque...');
+            }
+          } else madu.walkTimer = 0;
+        } else madu.moving = false;
+
+        if (joao.mode === 'coming') {
+          const dx = madu.x + 48 - joao.x, dy = madu.y - joao.y;
           const d = Math.hypot(dx, dy);
           if (d < 10) {
-            jota.mode = 'near';
-            jota.moving = false;
-            jota.facing = 'left';
-            completeQuest('talkJota');
-            openDialogue('Jota ❤️', getJotaTip(), 'jota');
+            joao.mode = 'near'; joao.moving = false; joao.facing = 'left';
+            completeQuest('q1');
+            if (currentZone === 1 && !fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 120) {
+              tryPickFruitWithJoao();
+            } else {
+              openDialogue('João', `${LOVE_LINES[loveLineIdx++ % LOVE_LINES.length]} (${getTip()})`, 'joao');
+            }
           } else {
-            const spd = 138;
-            jota.x += (dx / d) * spd * dt;
-            jota.y += (dy / d) * spd * dt;
-            jota.moving = true;
-            jota.walkTimer += dt * 11;
-            jota.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+            joao.x += (dx / d) * 145 * dt; joao.y += (dy / d) * 145 * dt;
+            joao.moving = true; joao.walkTimer += dt * 11;
+            joao.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
           }
-        } else if (jota.mode === 'near') {
-          jota.nearTimer -= dt;
-          if (!dialogueOpen && jota.nearTimer <= 0) jota.mode = 'returning';
-        } else if (jota.mode === 'returning') {
-          const dx = jota.homeX - jota.x;
-          const dy = jota.homeY - jota.y;
+        } else if (joao.mode === 'near') {
+          joao.nearTimer -= dt;
+          if (!dialogueOpen && joao.nearTimer <= 0) joao.mode = 'returning';
+        } else if (joao.mode === 'returning') {
+          const dx = joao.homeX - joao.x, dy = joao.homeY - joao.y;
           const d = Math.hypot(dx, dy);
-          if (d < 6) {
-            jota.mode = 'idle';
-            jota.moving = false;
-            jota.facing = 'down';
-          } else {
-            const spd = 82;
-            jota.x += (dx / d) * spd * dt;
-            jota.y += (dy / d) * spd * dt;
-            jota.moving = true;
-            jota.walkTimer += dt * 9;
-            jota.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-          }
+          if (d < 6) { joao.mode = 'idle'; joao.moving = false; joao.facing = 'down'; }
+          else { joao.x += (dx / d) * 86 * dt; joao.y += (dy / d) * 86 * dt; joao.moving = true; joao.walkTimer += dt * 9; }
         }
 
-        // Noah (pulo & rabinho)
         if (noah.wagFast > 0) noah.wagFast = Math.max(0, noah.wagFast - dt);
         if (noah.jump > 0) noah.jump = Math.max(0, noah.jump - dt);
 
-        // Partículas
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
-          p.x += p.vx * dt; p.y += p.vy * dt;
-          p.vy += (p.kind === 'confetti' ? 62 : 18) * dt;
-          p.life -= dt;
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 18 * dt; p.life -= dt;
           if (p.life <= 0) particles.splice(i, 1);
         }
 
-        // Vaga-lumes
-        for (const f of fireflies) {
-          f.phase += dt * 1.8;
-          f.x += (f.vx + Math.sin(f.phase) * 8) * dt;
-          f.y += f.vy * dt;
-          if (f.y < -8) { f.y = 600; f.x = Math.random() * MAP_W; }
-          if (f.x < -8) f.x = MAP_W + 8;
-          if (f.x > MAP_W + 8) f.x = -8;
-        }
-
-        // Câmera suave
-        const viewW = canvas.width / ZOOM;
-        const viewH = canvas.height / ZOOM;
-        const tx = Math.max(0, Math.min(MAP_W - viewW, madu.x - viewW / 2));
-        const ty = Math.max(0, Math.min(MAP_H - viewH, madu.y - viewH / 2));
+        const vw = canvas.width / ZOOM, vh = canvas.height / ZOOM;
+        const tx = Math.max(0, Math.min(ZONE_W - vw, madu.x - vw / 2));
+        const ty = Math.max(0, Math.min(ZONE_H - vh, madu.y - vh / 2));
         cam.x += (tx - cam.x) * Math.min(1, dt * 6.5);
         cam.y += (ty - cam.y) * Math.min(1, dt * 6.5);
 
-        // Dica contextual
-        if (started && !dialogueOpen && !document.getElementById('letter-modal').classList.contains('open')) {
-          const near = getNearestInteractable();
+        if (started && !dialogueOpen && !cutscene.active) {
+          const near = getNearest();
           if (near) { hintEl.textContent = near.label; hintEl.classList.add('show'); }
           else hintEl.classList.remove('show');
-        } else {
-          hintEl.classList.remove('show');
-        }
+        } else hintEl.classList.remove('show');
       }
 
-      // ============================================================
-      // 10. RENDERIZAÇÃO DO CENÁRIO LITORÂNEO
-      // ============================================================
-      function rect(x, y, w, h, col) {
-        ctx.fillStyle = col;
-        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      function r(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+      function drawTree(cx, cy) {
+        ctx.fillStyle = 'rgba(42,22,14,0.22)';
+        ctx.beginPath(); ctx.ellipse(cx, cy + 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+        r(cx - 7, cy - 2, 14, 18, '#6e4226');
+        r(cx - 26, cy - 28, 52, 26, '#3b6b35');
+        r(cx - 21, cy - 40, 42, 22, '#518d45');
+        r(cx - 14, cy - 48, 28, 16, '#6cb05a');
+        r(cx - 14, cy - 24, 4, 4, '#ff9db8'); r(cx + 10, cy - 34, 4, 4, '#ffe599');
       }
 
       function drawBush(cx, cy) {
-        px(ctx, cx - 18, cy - 8, 36, 16, '#2d5c2b');
-        px(ctx, cx - 14, cy - 14, 28, 14, '#45803d');
-        px(ctx, cx - 10, cy - 16, 20, 8, '#62a64e');
-        // Florzinha rosa
-        px(ctx, cx - 4, cy - 8, 4, 4, '#ff8fb1');
-        px(ctx, cx - 2, cy - 6, 2, 2, '#fff5a8');
-        px(ctx, cx + 8, cy - 10, 4, 4, '#ff8fb1');
-        px(ctx, cx + 10, cy - 8, 2, 2, '#fff5a8');
+        r(cx - 18, cy - 8, 36, 16, '#2d5c2b');
+        r(cx - 14, cy - 14, 28, 14, '#45803d');
+        r(cx - 10, cy - 16, 20, 8, '#62a64e');
+        r(cx - 4, cy - 8, 4, 4, '#ff8fb1'); r(cx - 2, cy - 6, 2, 2, '#fff5a8');
+        r(cx + 8, cy - 10, 4, 4, '#ff8fb1'); r(cx + 10, cy - 8, 2, 2, '#fff5a8');
       }
 
-      function drawTree(cx, cy) {
-        ctx.fillStyle = 'rgba(42, 22, 14, 0.2)';
-        ctx.beginPath(); ctx.ellipse(cx, cy + 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
-        rect(cx - 7, cy - 2, 14, 18, '#6e4226');
-        rect(cx - 26, cy - 28, 52, 26, '#3b6b35');
-        rect(cx - 21, cy - 40, 42, 22, '#518d45');
-        rect(cx - 14, cy - 48, 28, 16, '#6cb05a');
-        rect(cx - 14, cy - 24, 4, 4, '#ff9db8');
-        rect(cx + 10, cy - 34, 4, 4, '#ffe599');
-      }
+      function drawZone() {
+        if (currentZone === 0) {
+          r(0, 0, ZONE_W, 250, '#7ab859');
+          r(0, 244, ZONE_W, 286, '#f6dfb5');
+          r(0, 526, ZONE_W, 154, '#22a6ba');
+          const wv = Math.sin(time * 2.5) * 4;
+          r(0, 520 + wv * 0.4, ZONE_W, 10, '#dcf8fc');
+          r(470, 0, 100, 250, '#d8b27c');
+          r(496, 14, 48, 18, '#ffe08a');
 
-      function drawWorld() {
-        // Grama (norte)
-        rect(0, 0, MAP_W, 400, '#7ab859');
-        // Areia clara da praia
-        rect(0, 392, MAP_W, 20, '#e8cb96');
-        rect(0, 410, MAP_W, 202, '#f6dfb5');
-        // Textura pontilhada da areia
-        for (const d of sandDots) rect(d.x, d.y, 2, 2, d.c);
+          // Píer
+          r(140, 470, 62, 130, '#9c663d');
+          for (let py = 480; py < 600; py += 12) r(140, py, 62, 2, '#6e4226');
 
-        // Mar azul-turquesa animado
-        rect(0, 610, MAP_W, 250, '#22a6ba');
-        const wave = Math.sin(time * 2.4) * 5;
-        rect(0, 604 + wave * 0.4, MAP_W, 10, '#dcf8fc');
-        for (let wx = 0; wx < MAP_W; wx += 96) {
-          rect(wx + (time * 18 % 96) - 40, 646, 48, 4, '#84e1ed');
-          rect(wx + ((time * 14 + 40) % 96) - 40, 712, 56, 4, '#5ecad9');
-        }
+          drawBush(680, 310); drawBush(360, 300);
+          // Placa "João ♥ Madu"
+          r(304, 344, 6, 26, '#6e4226');
+          r(262, 316, 90, 30, '#d89e5a');
+          r(266, 320, 82, 22, '#f6cf8d');
+          ctx.fillStyle = '#3b1e16';
+          ctx.font = 'bold 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('João ♥ Madu', 307, 334);
+          ctx.textAlign = 'left';
 
-        // Caminhos de terra
-        rect(290, 220, 48, 180, '#d8b27c');
-        rect(290, 340, 620, 36, '#d8b27c');
+          r(bench.x, bench.y, bench.w, 16, '#c2844b'); r(bench.x, bench.y + 14, bench.w, 10, '#8a5532');
+          const bF = Math.sin(time * 2.5) * 3;
+          r(bench.x + 58, bench.y - 42 + bF, 2, 46 - bF, '#fff7ea');
+          ctx.fillStyle = '#e03e52';
+          ctx.beginPath(); ctx.arc(bench.x + 59, bench.y - 48 + bF, 11, 0, Math.PI * 2); ctx.fill();
 
-        // Detalhes da grama
-        for (const g of grassDecor) {
-          if (g.kind === 'tuft') { rect(g.x, g.y, 2, 4, '#5d9643'); rect(g.x + 3, g.y + 1, 2, 3, '#5d9643'); }
-          else if (g.kind === 'flower') { rect(g.x, g.y, 3, 3, g.col); rect(g.x + 1, g.y + 1, 1, 1, '#fff9d6'); }
-          else rect(g.x, g.y, 2, 2, '#99c474');
-        }
-
-        // Píer
-        rect(pier.x, pier.y, pier.w, pier.h, '#9c663d');
-        for (let py = pier.y + 8; py < pier.y + pier.h; py += 12) rect(pier.x, py, pier.w, 2, '#6e4226');
-        rect(pier.x + 2, pier.y, 4, pier.h, '#b87c4b');
-        rect(pier.x + pier.w - 6, pier.y, 4, pier.h, '#b87c4b');
-
-        // Garrafa com mensagem no píer
-        if (!bottleSpot.found) {
-          const by = bottleSpot.y + Math.sin(time * 3) * 2;
-          rect(bottleSpot.x - 4, by - 5, 8, 10, '#8ad9c2');
-          rect(bottleSpot.x - 2, by - 8, 4, 3, '#d9b583');
-        }
-
-        // Arbustos floridos
-        for (const [bx, by] of bushes) drawBush(bx, by);
-
-        // Banco da praia com balão de coração vermelho
-        rect(bench.x, bench.y + 10, bench.w, 12, '#8a5532');
-        rect(bench.x, bench.y, bench.w, 8, '#c2844b');
-        rect(bench.x + 4, bench.y + 2, bench.w - 8, 2, '#e5aa6c');
-        const bFloat = Math.sin(time * 2.5) * 3;
-        rect(bench.x + bench.w - 6, bench.y - 36 + bFloat, 2, 40 - bFloat, '#fff7ea');
-        ctx.fillStyle = '#e03e52';
-        ctx.beginPath(); ctx.arc(bench.x + bench.w - 5, bench.y - 42 + bFloat, 10, 0, Math.PI * 2); ctx.fill();
-        rect(bench.x + bench.w - 10, bench.y - 46 + bFloat, 3, 3, '#ffa8b5');
-
-        // Placa de madeira com setas
-        rect(sign.x + 5, sign.y + 8, 4, 22, '#6e4226');
-        rect(sign.x - 8, sign.y, 28, 10, '#d89e5a');
-        rect(sign.x - 6, sign.y + 2, 24, 6, '#f6cf8d');
-
-        // Conchas raras na areia
-        for (const s of shells) {
-          if (s.collected) continue;
-          rect(s.x - 6, s.y - 4, 12, 8, s.color);
-          rect(s.x - 4, s.y - 6, 8, 4, s.color);
-          if (Math.sin(time * 4) > 0.25) rect(s.x - 1, s.y - 10, 2, 4, '#fff9d6');
-        }
-
-        // Brinquedo do Noah no bosque
-        if (!toy.found) {
-          rect(toy.x - 5, toy.y - 5, 10, 10, '#ff595e');
-          rect(toy.x - 2, toy.y - 2, 4, 4, '#ffd166');
-        }
-
-        // Horta de flores
-        plots.forEach((p, i) => {
-          rect(p.x - 2, p.y - 2, p.w + 4, p.h + 4, '#6e4226');
-          rect(p.x, p.y, p.w, p.h, p.state >= 1 ? '#573620' : '#8c6142');
-          if (p.state === 1) {
-            rect(p.x + 12, p.y + 12, 4, 6, '#5ca84f');
-            rect(p.x + 22, p.y + 10, 4, 8, '#5ca84f');
-          } else if (p.state === 2) {
-            const sway = Math.round(Math.sin(time * 3 + i) * 1);
-            rect(p.x + 10 + sway, p.y + 8, 8, 8, p.col);
-            rect(p.x + 22 - sway, p.y + 12, 8, 8, p.col);
-          } else if (p.state === 3) {
-            rect(p.x + 14, p.y + 14, 10, 3, '#4f8f46');
-          }
-        });
-
-        // Toalha de piquenique & Caixa de correio
-        for (let ty = 0; ty < picnic.h; ty += 8) {
-          for (let tx = 0; tx < picnic.w; tx += 8) {
-            rect(picnic.x + tx, picnic.y + ty, 8, 8, ((tx + ty) / 8) % 2 === 0 ? '#fce8e6' : '#f4b6c2');
-          }
-        }
-        if (state.picnicReady) {
-          rect(picnic.x + 32, picnic.y + 16, 22, 14, '#a86c3d');
-          rect(picnic.x + 36, picnic.y + 12, 14, 6, '#e85d75');
-        }
-        rect(mailbox.x + 8, mailbox.y + 12, 6, 20, '#6e4226');
-        rect(mailbox.x + 2, mailbox.y + 2, 18, 12, '#d95b5b');
-        const fy = (firstFiveDone() && !state.mailboxOpened) ? mailbox.y - 6 : mailbox.y - 1;
-        rect(mailbox.x + 18, fy, 3, 9, '#f5c249');
-
-        // Casa de madeira
-        const hx = house.x, hy = house.y, hw = house.w, hh = house.h;
-        rect(hx + 8, hy + 42, hw - 16, hh - 42, '#c8915a');
-        rect(hx + 66, hy + 68, 24, 38, '#5e341c');
-        rect(hx + 24, hy + 62, 24, 20, timeModeIndex === 2 ? '#ffe58f' : '#aee2f7');
-        rect(hx + 106, hy + 62, 24, 20, timeModeIndex === 2 ? '#ffe58f' : '#aee2f7');
-        rect(hx + 116, hy - 4, 14, 26, '#8d4c3e');
-        rect(hx - 4, hy + 26, hw + 8, 22, '#9e3b33');
-        rect(hx + 6, hy + 14, hw - 12, 16, '#b8483f');
-        rect(hx + 18, hy + 4, hw - 36, 14, '#cf5c51');
-        for (const s of smoke) {
-          ctx.fillStyle = `rgba(255,248,240,${Math.max(0, s.life * 0.4)})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // Ordenação por profundidade Y (Madu, Jota, Noah e Árvores)
-        const drawList = [
-          {
-            y: jota.y,
-            draw: () => {
-              const f = jota.moving ? (Math.sin(jota.walkTimer) > 0 ? 1 : 2) : 0;
-              const spr = getJotaSprite(jota.facing, f);
-              ctx.fillStyle = 'rgba(59,30,22,0.22)';
-              ctx.beginPath(); ctx.ellipse(jota.x, jota.y + 4, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-              ctx.drawImage(spr, Math.round(jota.x - 20), Math.round(jota.y - 50));
+          shells.forEach((s) => {
+            if (!s.collected) {
+              r(s.x - 6, s.y - 4, 12, 8, s.col);
+              if (Math.sin(time * 4) > 0.2) r(s.x - 1, s.y - 10, 2, 4, '#fff9d6');
             }
-          },
-          {
-            y: noah.y,
-            draw: () => {
-              const jump = noah.jump > 0 ? Math.abs(Math.sin(noah.jump * Math.PI * 4)) * 10 : 0;
-              const wag = Math.sin(time * (noah.wagFast > 0 ? 22 : 8)) > 0 ? 1 : 0;
-              const spr = getNoahSprite(noah.facing, wag);
-              ctx.fillStyle = 'rgba(59,30,22,0.22)';
-              ctx.beginPath(); ctx.ellipse(noah.x, noah.y + 4, 14, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-              ctx.drawImage(spr, Math.round(noah.x - 18), Math.round(noah.y - 26 - jump));
+          });
+          drawTree(150, 140); drawTree(860, 140);
+        } else if (currentZone === 1) {
+          r(0, 0, ZONE_W, ZONE_H, '#78b557');
+          r(470, 0, 100, ZONE_H, '#d8b27c');
+          r(496, 14, 48, 18, '#ffe08a');
+          plots.forEach((p, i) => {
+            r(p.x - 2, p.y - 2, p.w + 4, p.h + 4, '#6e4226');
+            r(p.x, p.y, p.w, p.h, p.state >= 1 ? '#573620' : '#8c6142');
+            if (p.state === 1) { r(p.x + 14, p.y + 12, 4, 6, '#5ca84f'); r(p.x + 24, p.y + 10, 4, 8, '#5ca84f'); }
+            if (p.state === 2) {
+              const sw = Math.round(Math.sin(time * 3 + i) * 1);
+              r(p.x + 10 + sw, p.y + 8, 8, 8, p.col); r(p.x + 24 - sw, p.y + 12, 8, 8, p.col);
             }
-          },
-          {
-            y: madu.y,
-            draw: () => {
-              const f = madu.moving ? (Math.sin(madu.walkTimer) > 0 ? 1 : 2) : 0;
-              const spr = getMaduSprite(madu.facing, f);
-              ctx.fillStyle = 'rgba(59,30,22,0.22)';
-              ctx.beginPath(); ctx.ellipse(madu.x, madu.y + 4, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-              ctx.drawImage(spr, Math.round(madu.x - 20), Math.round(madu.y - 50));
+          });
+          if (!toySpot.found) { r(toySpot.x - 6, toySpot.y - 6, 12, 12, '#ff4d5a'); r(toySpot.x - 2, toySpot.y - 2, 4, 4, '#ffd166'); }
+          // Árvore alta com frutas do piquenique
+          drawTree(fruitTree.x, fruitTree.y);
+          if (!fruitTree.picked) {
+            const bob = Math.sin(time * 4) * 2;
+            r(fruitTree.x - 16, fruitTree.y - 34 + bob, 6, 6, '#ff4d5a');
+            r(fruitTree.x + 10, fruitTree.y - 30 + bob, 6, 6, '#ff4d5a');
+            r(fruitTree.x - 2, fruitTree.y - 44 + bob, 6, 6, '#ffd166');
+          }
+          drawTree(160, 200); drawTree(820, 220); drawTree(150, 440); drawTree(860, 450);
+        } else {
+          r(0, 0, ZONE_W, 130, timeModeIndex === 1 ? '#ff9f68' : '#73c2fb');
+          r(0, 130, ZONE_W, ZONE_H - 130, '#629c49');
+          r(470, 220, 100, ZONE_H - 220, '#d8b27c');
+          for (let ty = 0; ty < picnic.h; ty += 8) {
+            for (let tx = 0; tx < picnic.w; tx += 8) {
+              r(picnic.x + tx, picnic.y + ty, 8, 8, ((tx + ty) / 8) % 2 === 0 ? '#fce8e6' : '#f4b6c2');
             }
           }
-        ];
-        for (const [tx, ty] of trees) drawList.push({ y: ty + 14, draw: () => drawTree(tx, ty) });
-        drawList.sort((a, b) => a.y - b.y);
-        for (const d of drawList) d.draw();
+          r(mailbox.x - 4, mailbox.y + 10, 6, 20, '#6e4226');
+          r(mailbox.x - 10, mailbox.y, 18, 12, '#d95b5b');
+          drawBush(390, 230); drawBush(650, 230);
+          drawTree(200, 260); drawTree(860, 250);
+        }
 
-        // Partículas
+        // Personagens
+        if (cutscene.active && currentZone === 2) {
+          ctx.drawImage(getJoaoSprite('right', 0), picnic.x + 14, picnic.y - 26, 48, 67);
+          ctx.drawImage(getMaduSprite('left', 0), picnic.x + 34, picnic.y - 26, 48, 67);
+          ctx.drawImage(getNoahSprite('right', 1), Math.round(noah.x - 22), Math.round(noah.y - 32), 44, 39);
+        } else {
+          const list = [
+            { y: joao.y, draw: () => ctx.drawImage(getJoaoSprite(joao.facing, joao.moving ? (Math.sin(joao.walkTimer) > 0 ? 1 : 2) : 0), Math.round(joao.x - 24), Math.round(joao.y - 60), 48, 67) },
+            { y: noah.y, draw: () => ctx.drawImage(getNoahSprite(noah.facing, Math.sin(time * (noah.wagFast > 0 ? 22 : 8)) > 0 ? 1 : 0), Math.round(noah.x - 22), Math.round(noah.y - 32 - (noah.jump > 0 ? Math.abs(Math.sin(noah.jump * Math.PI * 4)) * 12 : 0)), 44, 39) },
+            { y: madu.y, draw: () => ctx.drawImage(getMaduSprite(madu.facing, madu.moving ? (Math.sin(madu.walkTimer) > 0 ? 1 : 2) : 0), Math.round(madu.x - 24), Math.round(madu.y - 60), 48, 67) }
+          ];
+          list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
+        }
+
         for (const p of particles) {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
           if (p.kind === 'heart') {
-            rect(p.x - 3, p.y - 2, 2, 2, '#f06284');
-            rect(p.x + 1, p.y - 2, 2, 2, '#f06284');
-            rect(p.x - 4, p.y, 8, 2, '#f06284');
-            rect(p.x - 2, p.y + 2, 4, 2, '#f06284');
-          } else if (p.kind === 'water') rect(p.x, p.y, 3, 4, '#6ec5f5');
-          else if (p.kind === 'confetti') rect(p.x, p.y, 4, 3, p.col);
-          else { rect(p.x, p.y - 2, 2, 5, '#fff4a8'); rect(p.x - 2, p.y, 6, 2, '#fff4a8'); }
+            r(p.x - 3, p.y - 2, 2, 2, '#f06284'); r(p.x + 1, p.y - 2, 2, 2, '#f06284');
+            r(p.x - 4, p.y, 8, 2, '#f06284'); r(p.x - 2, p.y + 2, 4, 2, '#f06284');
+          } else if (p.kind === 'water') r(p.x, p.y, 3, 4, '#6ec5f5');
+          else r(p.x, p.y - 2, 3, 5, '#fff4a8');
         }
         ctx.globalAlpha = 1;
-
-        // Vaga-lumes
-        for (const f of fireflies) {
-          const glow = timeModeIndex === 2 ? 0.55 + 0.45 * Math.sin(f.phase * 2) : 0.16;
-          ctx.fillStyle = `rgba(255, 240, 150, ${glow.toFixed(2)})`;
-          ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
-        }
       }
 
       function render() {
         ctx.imageSmoothingEnabled = false;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-
         ctx.save();
         ctx.scale(ZOOM, ZOOM);
         ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
-        drawWorld();
+        drawZone();
         ctx.restore();
-
         ctx.fillStyle = TIME_MODES[timeModeIndex].tint;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
@@ -1769,12 +1859,11 @@
         requestAnimationFrame(loop);
       }
 
-      window.onload = () => {
-        resizeCanvas();
-        loadGame();
-        updateQuestUI();
-        requestAnimationFrame(loop);
-      };
+      // Inicializa imediatamente sem travar
+      loadGame();
+      updateQuestUI();
+      updateMinimap();
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
