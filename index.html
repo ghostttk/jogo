@@ -125,6 +125,33 @@
       gap: 6px;
       pointer-events: auto;
     }
+
+    /* Dock inferior intuitivo para ações de carinho e mãos dadas */
+    #action-dock {
+      position: absolute;
+      left: 50%;
+      bottom: 132px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      z-index: 26;
+      pointer-events: none;
+    }
+    #action-dock .sdv-btn {
+      pointer-events: auto;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-pulse-love {
+      box-shadow: 0 3px 0 var(--outline), 0 0 0 3px rgba(244, 122, 142, 0.45);
+    }
+    @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+      #action-dock {
+        bottom: 196px;
+      }
+    }
     .badge {
       background: var(--rose);
       color: #fff;
@@ -219,7 +246,7 @@
 
     #interact-hint {
       position: absolute;
-      bottom: 122px;
+      bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
       padding: 6px 14px;
@@ -393,7 +420,7 @@
     }
     @media (hover: none) and (pointer: coarse), (max-width: 768px) {
       #touch-controls.active { display: flex; }
-      #interact-hint { bottom: 165px; }
+      #interact-hint { bottom: 150px; }
     }
     .dpad {
       display: grid;
@@ -444,15 +471,22 @@
         <input id="png-input" type="file" accept="image/png" multiple class="hidden" />
         <button id="btn-sound" class="sdv-btn" type="button">🔊 Som</button>
         <button id="btn-quests" class="sdv-btn" type="button">
-          📜 Missões (M)<span id="quest-badge" class="badge">0/10</span>
+          📜 Missões (M)<span id="quest-badge" class="badge">0/20</span>
         </button>
       </div>
+    </div>
+
+    <!-- Dock inferior intuitivo (Carinho / Soltar mãos) -->
+    <div id="action-dock">
+      <button id="btn-joao-action" class="sdv-btn sdv-btn-rose btn-pulse-love hidden" type="button">💞 Carinho (G)</button>
+      <button id="btn-release-hands" class="sdv-btn hidden" type="button">🤝 Soltar mãos (H)</button>
     </div>
 
     <!-- Minimapa -->
     <div id="minimap-wrap" class="sdv-panel">
       <div id="zone-label">1. Praia do Pôr do Sol</div>
-      <div id="mm-2" class="mm-zone">3. Mirante do Piquenique</div>
+      <div id="mm-3" class="mm-zone">4. Mirante do Piquenique</div>
+      <div id="mm-2" class="mm-zone">3. Bosque da Cachoeira</div>
       <div id="mm-1" class="mm-zone">2. Trilha do Bosque e Horta</div>
       <div id="mm-0" class="mm-zone active">1. Praia do Pôr do Sol</div>
     </div>
@@ -520,8 +554,8 @@
         </div>
         <div class="sdv-panel" style="padding:18px;width:100%;">
           <p style="margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.55;color:#5a3420;">
-            Explore a praia, suba pela trilha do bosque e da horta até o mirante do piquenique com o Noah.
-            Quando quiser companhia, um elogio ou ajuda, aperte <strong>C</strong> para chamar o João!
+            Explore a praia, a trilha da horta, o novo bosque secreto da cachoeira e o mirante do piquenique com o Noah.
+            São 20 missões cheias de carinho — aperte <strong>C</strong> para chamar o João sempre que precisar de ajuda!
           </p>
           <button id="btn-play" class="sdv-btn sdv-btn-rose" style="padding:10px 30px;font-size:16px;" type="button">Começar</button>
           <p style="margin:10px 0 0;font-size:11px;font-weight:700;color:#854e2e;">
@@ -579,20 +613,24 @@
       'use strict';
 
       // ============================================================
-      // 1. ÁUDIO SUAVE, CANVAS, ZONAS E CÂMERA
+      // 1. ÁUDIO SUAVE E OPCIONAL (Web Audio API - sem travamentos)
       // ============================================================
       let audioCtx = null;
       let soundOn = true;
 
       function ensureAudio() {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
       }
 
-      function tone(freq, dur = 0.08, type = 'sine', vol = 0.04, to = null) {
+      function tone(freq, dur = 0.08, type = 'sine', vol = 0.035, to = null) {
         if (!soundOn || !audioCtx) return;
         try {
           const now = audioCtx.currentTime;
@@ -613,32 +651,35 @@
 
       const SFX = {
         step: () => tone(175 + Math.random() * 35, 0.04, 'triangle', 0.014, 110),
-        talk: () => tone(460 + Math.random() * 90, 0.055, 'triangle', 0.026),
+        talk: () => tone(460 + Math.random() * 90, 0.055, 'triangle', 0.024),
         water: () => {
-          tone(430, 0.08, 'sine', 0.035, 660);
-          setTimeout(() => tone(590, 0.1, 'sine', 0.03, 790), 65);
+          tone(430, 0.08, 'sine', 0.03, 660);
+          setTimeout(() => tone(590, 0.1, 'sine', 0.028, 790), 65);
         },
         heart: () => {
-          tone(587.33, 0.1, 'sine', 0.04, 783.99);
-          setTimeout(() => tone(880, 0.15, 'sine', 0.04, 1046.5), 75);
+          tone(587.33, 0.1, 'sine', 0.035, 783.99);
+          setTimeout(() => tone(880, 0.15, 'sine', 0.035, 1046.5), 75);
         },
         quest: () => {
-          tone(523.25, 0.1, 'triangle', 0.04);
-          setTimeout(() => tone(659.25, 0.1, 'triangle', 0.04), 85);
-          setTimeout(() => tone(783.99, 0.18, 'triangle', 0.045), 170);
+          tone(523.25, 0.1, 'triangle', 0.035);
+          setTimeout(() => tone(659.25, 0.1, 'triangle', 0.035), 85);
+          setTimeout(() => tone(783.99, 0.18, 'triangle', 0.04), 170);
         },
         call: () => {
-          tone(523.25, 0.09, 'sine', 0.04);
-          setTimeout(() => tone(659.25, 0.12, 'sine', 0.04), 90);
+          tone(523.25, 0.09, 'sine', 0.035);
+          setTimeout(() => tone(659.25, 0.12, 'sine', 0.035), 90);
         },
         ending: () => {
-          tone(523.25, 0.14, 'sine', 0.04);
-          setTimeout(() => tone(659.25, 0.14, 'sine', 0.04), 110);
-          setTimeout(() => tone(783.99, 0.14, 'sine', 0.04), 220);
-          setTimeout(() => tone(1046.5, 0.35, 'sine', 0.05), 340);
+          tone(523.25, 0.14, 'sine', 0.035);
+          setTimeout(() => tone(659.25, 0.14, 'sine', 0.035), 110);
+          setTimeout(() => tone(783.99, 0.16, 'sine', 0.035), 220);
+          setTimeout(() => tone(1046.5, 0.32, 'sine', 0.045), 340);
         }
       };
 
+      // ============================================================
+      // 2. CANVAS, ZONAS E CÂMERA
+      // ============================================================
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
       const ZONE_W = 1040;
@@ -646,7 +687,7 @@
       const ZOOM = 1.5;
       let currentZone = 0;
       let isTransitioning = false;
-      const cam = { x: 0, y: 0 };
+      const cam = { x: 120, y: 120 };
 
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -657,23 +698,19 @@
       resizeCanvas();
 
       // ============================================================
-      // 2. SPRITES PIXEL-ART + SUPORTE A PNGs CUSTOMIZADOS
+      // 3. SPRITES PIXEL-ART (MADU, JOÃO SEM ÓCULOS, NOAH + PNGs)
       // ============================================================
-      const customSprites = new Map();
-      const spriteCache = new Map();
       const OUTLINE = '#3b1e16';
+      const spriteCache = new Map();
+      const customSprites = new Map();
 
       function createPixelCanvas(w, h) {
         const c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        c.width = w;
+        c.height = h;
         const g = c.getContext('2d');
         g.imageSmoothingEnabled = false;
         return { c, g };
-      }
-
-      function px(g, x, y, w, h, col) {
-        g.fillStyle = col;
-        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
       }
 
       function applyOutline(targetCtx, w, h, color = OUTLINE) {
@@ -683,12 +720,15 @@
         const rO = parseInt(color.slice(1, 3), 16);
         const gO = parseInt(color.slice(3, 5), 16);
         const bO = parseInt(color.slice(5, 7), 16);
-        const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 20;
+        const isOpaque = (x, y) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return false;
+          return d[(y * w + x) * 4 + 3] > 20;
+        };
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const idx = (y * w + x) * 4;
             if (d[idx + 3] > 20) continue;
-            if (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1)) {
+            if (isOpaque(x - 1, y) || isOpaque(x + 1, y) || isOpaque(x, y - 1) || isOpaque(x, y + 1)) {
               out[idx] = rO; out[idx + 1] = gO; out[idx + 2] = bO; out[idx + 3] = 255;
             }
           }
@@ -697,14 +737,23 @@
         targetCtx.putImageData(img, 0, 0);
       }
 
+      function px(g, x, y, w, h, col) {
+        g.fillStyle = col;
+        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
       function getMaduSprite(dir = 'down', frame = 0) {
-        if (customSprites.has(`madu_${dir}`)) return customSprites.get(`madu_${dir}`);
+        const customKey = `madu_${dir}`;
+        if (customSprites.has(customKey)) return customSprites.get(customKey);
+        if (customSprites.has('madu')) return customSprites.get('madu');
         const key = `madu_${dir}_${frame}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
         const W = 40, H = 56;
         const { c, g } = createPixelCanvas(W, H);
         const hairDark = '#5c2816', hairMid = '#8f4425', hairLight = '#bf6a3c', hairHi = '#de8f5a';
         const skinBase = '#f6cfa9', skinShade = '#dfab84', blush = '#eb9b90';
+        const eyeDark = '#29150f', eyeBrown = '#5b2e1d';
         const cream = '#f6e7cb', creamShade = '#decaa5';
         const greenDark = '#2c4229', greenMid = '#3f5c39', greenHi = '#55784d';
         const leggings = '#3c292b', bootDark = '#62361f', bootMid = '#8a4f2d', gold = '#f7c948';
@@ -717,6 +766,12 @@
           px(g, 20 - halfW + wave * 0.5, y, halfW * 2 - wave * 0.3, 2, hairDark);
           px(g, 20 - halfW + 1 + wave * 0.5, y, halfW * 2 - 2, 1, (y % 3 === 0) ? hairLight : hairMid);
         }
+        for (let i = 0; i < 6; i++) {
+          const cy = 14 + i * 4, off = (i % 2 === 0) ? 1 : -1;
+          px(g, 6 + off, cy, 4, 4, hairDark); px(g, 7 + off, cy + 1, 2, 2, hairLight);
+          px(g, 30 - off, cy, 4, 4, hairDark); px(g, 31 - off, cy + 1, 2, 2, hairLight);
+        }
+
         const lOff = step > 0 ? -1 : 0, rOff = step < 0 ? -1 : 0;
         if (!isSide) {
           px(g, 14, 41 + lOff, 5, 6, leggings); px(g, 21, 41 + rOff, 5, 6, leggings);
@@ -726,6 +781,7 @@
           px(g, 17 + step * 0.5, 41, 6, 6, leggings);
           px(g, 16 + step * 0.5, 47, 8, 5, bootMid); px(g, 16 + step * 0.5, 50, 8, 2, bootDark);
         }
+
         px(g, 11, 27, 18, 8, cream); px(g, 11, 32, 18, 3, creamShade);
         if (!isSide) {
           px(g, 8, 28, 4, 8, cream); px(g, 9, 36, 3, 3, skinBase);
@@ -733,33 +789,40 @@
         } else {
           px(g, 17 - step * 0.4, 29, 6, 8, cream); px(g, 18 - step * 0.4, 37, 4, 3, skinBase);
         }
+
         px(g, 12, 29, 16, 13, greenDark); px(g, 13, 29, 14, 11, greenMid); px(g, 15, 30, 10, 4, greenHi);
         px(g, 14, 26, 2, 4, greenDark); px(g, 24, 26, 2, 4, greenDark);
         px(g, 14, 29, 2, 2, gold); px(g, 24, 29, 2, 2, gold);
         px(g, 11, 38, 18, 4, greenDark); px(g, 12, 38, 16, 3, greenMid);
         if (!isBack) {
-          px(g, 19, 32, 2, 2, gold); px(g, 19, 30, 2, 2, '#fffaf0'); px(g, 19, 34, 2, 2, '#fffaf0');
+          px(g, 19, 32, 2, 2, gold);
+          px(g, 19, 30, 2, 2, '#fffaf0'); px(g, 19, 34, 2, 2, '#fffaf0');
           px(g, 17, 32, 2, 2, '#fffaf0'); px(g, 21, 32, 2, 2, '#fffaf0');
         }
+
         px(g, 18, 24, 4, 3, skinShade);
         if (!isBack) { px(g, 17, 26, 6, 1, gold); px(g, 19, 27, 2, 2, gold); }
         px(g, 12, 11, 16, 14, skinBase); px(g, 13, 23, 14, 2, skinShade);
+
         if (!isBack) {
           px(g, 10, 6, 20, 6, hairDark); px(g, 12, 5, 16, 4, hairMid); px(g, 14, 6, 10, 2, hairHi);
           px(g, 11, 10, 5, 4, hairMid); px(g, 22, 10, 6, 4, hairMid);
+          const exShift = dir === 'right' ? 2 : (dir === 'left' ? -2 : 0);
           if (!isSide) {
-            px(g, 14, 16, 4, 5, '#29150f'); px(g, 15, 16, 2, 2, '#fff');
-            px(g, 22, 16, 4, 5, '#29150f'); px(g, 23, 16, 2, 2, '#fff');
+            px(g, 14, 16, 4, 5, eyeDark); px(g, 15, 17, 2, 3, eyeBrown); px(g, 15, 16, 2, 2, '#fff');
+            px(g, 22, 16, 4, 5, eyeDark); px(g, 23, 17, 2, 3, eyeBrown); px(g, 23, 16, 2, 2, '#fff');
+            px(g, 14, 14, 4, 1, hairDark); px(g, 22, 14, 4, 1, hairDark);
             px(g, 12, 20, 3, 2, blush); px(g, 25, 20, 3, 2, blush);
             px(g, 18, 21, 4, 1, '#9c4e43');
           } else {
-            px(g, 21, 16, 4, 5, '#29150f'); px(g, 22, 16, 2, 2, '#fff');
-            px(g, 19, 20, 3, 2, blush); px(g, 23, 21, 2, 1, '#9c4e43');
+            px(g, 19 + exShift, 16, 4, 5, eyeDark); px(g, 20 + exShift, 17, 2, 3, eyeBrown); px(g, 20 + exShift, 16, 2, 2, '#fff');
+            px(g, 17 + exShift, 20, 3, 2, blush); px(g, 21 + exShift, 21, 2, 1, '#9c4e43');
           }
         } else {
           px(g, 10, 6, 20, 26, hairDark); px(g, 11, 7, 18, 23, hairMid);
-          for (let y = 9; y < 29; y += 5) px(g, 13, y, 14, 2, hairLight);
+          for (let y = 9; y < 29; y += 5) { px(g, 13, y, 14, 2, hairLight); px(g, 15, y, 6, 1, hairHi); }
         }
+
         applyOutline(g, W, H, OUTLINE);
         if (dir === 'left') {
           const fl = createPixelCanvas(W, H);
@@ -770,21 +833,25 @@
       }
 
       function getJoaoSprite(dir = 'down', frame = 0) {
-        if (customSprites.has(`joao_${dir}`)) return customSprites.get(`joao_${dir}`);
+        const customKey = `joao_${dir}`;
+        if (customSprites.has(customKey)) return customSprites.get(customKey);
+        if (customSprites.has('joao')) return customSprites.get('joao');
         const key = `joao_${dir}_${frame}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
+        // Visual clássico SEM óculos: camisa creme, jardineira verde-oliva, lenço vermelho
         const W = 40, H = 56;
         const { c, g } = createPixelCanvas(W, H);
         const hairDark = '#2d1a14', hairMid = '#4c2e22', hairLight = '#734b38';
-        const skinBase = '#edc2a0', skinShade = '#d49d79', blush = '#e49a8d';
+        const skinBase = '#edc2a0', skinShade = '#d49d79', blush = '#e49a8d', eyeDark = '#24140e';
         const cream = '#f5e7cb', creamShade = '#ddcaa7';
         const scarfDark = '#781f2c', scarfMid = '#a52e3f', scarfHi = '#c74a5b';
         const oliveDark = '#3a4b2b', oliveMid = '#4f6639', oliveHi = '#67824d';
         const bootDark = '#62361f', bootMid = '#8a4f2d', gold = '#f5c249';
         const isBack = dir === 'up', isSide = dir === 'left' || dir === 'right';
         const step = frame === 1 ? 2 : (frame === 2 ? -2 : 0);
-        const lOff = step > 0 ? -1 : 0, rOff = step < 0 ? -1 : 0;
 
+        const lOff = step > 0 ? -1 : 0, rOff = step < 0 ? -1 : 0;
         if (!isSide) {
           px(g, 13, 38 + lOff, 6, 9, oliveDark); px(g, 14, 38 + lOff, 4, 8, oliveMid);
           px(g, 21, 38 + rOff, 6, 9, oliveDark); px(g, 22, 38 + rOff, 4, 8, oliveMid);
@@ -794,6 +861,7 @@
           px(g, 16 + step * 0.5, 38, 8, 9, oliveDark); px(g, 17 + step * 0.5, 38, 6, 8, oliveMid);
           px(g, 15 + step * 0.5, 47, 9, 5, bootMid); px(g, 15 + step * 0.5, 50, 9, 2, bootDark);
         }
+
         px(g, 10, 26, 20, 9, cream); px(g, 10, 32, 20, 3, creamShade);
         if (!isSide) {
           px(g, 8, 28, 4, 8, cream); px(g, 9, 36, 3, 3, skinBase);
@@ -801,30 +869,37 @@
         } else {
           px(g, 17 - step * 0.4, 28, 6, 8, cream); px(g, 18 - step * 0.4, 36, 4, 3, skinBase);
         }
+
         px(g, 12, 29, 16, 11, oliveDark); px(g, 13, 29, 14, 9, oliveMid); px(g, 15, 31, 10, 5, oliveHi);
         px(g, 13, 26, 3, 4, oliveDark); px(g, 24, 26, 3, 4, oliveDark);
         px(g, 13, 29, 2, 2, gold); px(g, 25, 29, 2, 2, gold);
         if (!isBack) { px(g, 17, 32, 6, 4, oliveDark); px(g, 18, 33, 4, 2, oliveMid); }
+
         px(g, 12, 24, 16, 4, scarfDark); px(g, 13, 24, 14, 2, scarfMid);
         if (!isBack) { px(g, 18, 26, 4, 4, scarfDark); px(g, 19, 26, 2, 2, scarfHi); px(g, 16, 28, 3, 3, scarfMid); }
+
         px(g, 12, 11, 16, 13, skinBase); px(g, 13, 22, 14, 2, skinShade);
         px(g, 9, 7, 22, 7, hairDark); px(g, 11, 5, 18, 5, hairMid);
         px(g, 13, 4, 5, 3, hairLight); px(g, 22, 5, 5, 3, hairLight);
         px(g, 8, 9, 3, 4, hairDark); px(g, 29, 9, 3, 4, hairDark);
+        px(g, 10, 4, 4, 3, hairDark); px(g, 25, 3, 4, 3, hairDark);
+
         if (!isBack) {
           px(g, 11, 11, 6, 3, hairDark); px(g, 18, 11, 4, 2, hairMid); px(g, 23, 11, 6, 3, hairDark);
+          const exShift = dir === 'right' ? 2 : (dir === 'left' ? -2 : 0);
           if (!isSide) {
-            px(g, 14, 16, 4, 4, '#24140e'); px(g, 15, 16, 2, 2, '#fff');
-            px(g, 22, 16, 4, 4, '#24140e'); px(g, 23, 16, 2, 2, '#fff');
+            px(g, 14, 16, 4, 4, eyeDark); px(g, 15, 16, 2, 2, '#fff');
+            px(g, 22, 16, 4, 4, eyeDark); px(g, 23, 16, 2, 2, '#fff');
             px(g, 12, 19, 2, 2, blush); px(g, 26, 19, 2, 2, blush);
             px(g, 18, 20, 4, 1, '#9c4e43');
           } else {
-            px(g, 21, 16, 4, 4, '#24140e'); px(g, 22, 16, 2, 2, '#fff');
-            px(g, 19, 19, 2, 2, blush); px(g, 23, 20, 2, 1, '#9c4e43');
+            px(g, 19 + exShift, 16, 4, 4, eyeDark); px(g, 20 + exShift, 16, 2, 2, '#fff');
+            px(g, 17 + exShift, 19, 2, 2, blush); px(g, 21 + exShift, 20, 2, 1, '#9c4e43');
           }
         } else {
-          px(g, 10, 8, 20, 14, hairDark); px(g, 12, 9, 16, 11, hairMid);
+          px(g, 10, 8, 20, 14, hairDark); px(g, 12, 9, 16, 11, hairMid); px(g, 14, 11, 12, 2, hairLight);
         }
+
         applyOutline(g, W, H, OUTLINE);
         if (dir === 'left') {
           const fl = createPixelCanvas(W, H);
@@ -838,19 +913,25 @@
         if (customSprites.has('noah')) return customSprites.get('noah');
         const key = `noah_${dir}_${wag}`;
         if (spriteCache.has(key)) return spriteCache.get(key);
+
         const W = 36, H = 32;
         const { c, g } = createPixelCanvas(W, H);
         const furDark = '#b87d32', furMid = '#e5ae53', furLight = '#f6d483', furHi = '#fce8b0';
+        const nose = '#26140e', collar = '#d8455c', collarHi = '#f06e82', gold = '#ffd166';
         const wagY = wag ? -2 : 0;
+
         px(g, 5, 16 + wagY, 5, 4, furMid); px(g, 4, 15 + wagY, 4, 3, furLight);
         px(g, 9, 17, 18, 10, furDark); px(g, 10, 17, 16, 8, furMid); px(g, 12, 18, 12, 5, furLight);
         px(g, 11, 25, 4, 4, furMid); px(g, 17, 25, 4, 4, furMid); px(g, 23, 24, 4, 5, furDark);
-        px(g, 12, 16, 12, 3, '#d8455c'); px(g, 17, 18, 3, 3, '#ffd166');
+        px(g, 12, 16, 12, 3, collar); px(g, 13, 16, 10, 1, collarHi);
+        px(g, 17, 18, 3, 3, gold); px(g, 18, 19, 1, 1, '#fffaf0');
         px(g, 10, 5, 16, 12, furMid); px(g, 12, 4, 12, 10, furLight); px(g, 14, 5, 8, 3, furHi);
-        px(g, 7, 7, 4, 8, furDark); px(g, 25, 7, 4, 8, furDark);
-        px(g, 13, 9, 3, 3, '#26140e'); px(g, 14, 9, 1, 1, '#fff');
-        px(g, 20, 9, 3, 3, '#26140e'); px(g, 21, 9, 1, 1, '#fff');
-        px(g, 16, 12, 4, 3, '#26140e'); px(g, 17, 15, 2, 2, '#f07186');
+        px(g, 7, 7, 4, 8, furDark); px(g, 8, 8, 2, 6, furMid);
+        px(g, 25, 7, 4, 8, furDark); px(g, 26, 8, 2, 6, furMid);
+        px(g, 13, 9, 3, 3, nose); px(g, 14, 9, 1, 1, '#fff');
+        px(g, 20, 9, 3, 3, nose); px(g, 21, 9, 1, 1, '#fff');
+        px(g, 16, 12, 4, 3, nose); px(g, 17, 15, 2, 2, '#f07186');
+
         applyOutline(g, W, H, OUTLINE);
         if (dir === 'left') {
           const fl = createPixelCanvas(W, H);
@@ -876,9 +957,9 @@
       }
 
       // ============================================================
-      // 4. ESTADO DO JOGO, 10 MISSÕES E LOCALSTORAGE
+      // 4. ESTADO DO JOGO, 20 MISSÕES E LOCALSTORAGE
       // ============================================================
-      const SAVE_KEY = 'nosso_fim_de_tarde_v7';
+      const SAVE_KEY = 'nosso_fim_de_tarde_v8_20m';
       let started = false;
       let time = 0;
       let lastTs = 0;
@@ -895,9 +976,105 @@
       const LOVE_LINES = [
         'Você tá linda hoje, amor. Adoro passar esse tempinho com você.',
         'Meu bem, obrigado por estar comigo. Tudo fica mais leve do seu lado.',
-        'Olha como o Noah fica feliz só de ver a gente junto ❤️'
+        'Olha como o Noah fica feliz só de ver a gente junto ❤️',
+        'Cada missão aqui fica melhor só porque a gente faz juntos.'
       ];
       let loveLineIdx = 0;
+
+      // Interações aleatórias carinhosas com o João (sem repetir seguidas)
+      const COUPLE_ACTIONS = [
+        {
+          id: 'kiss',
+          label: 'Beijo',
+          toast: '💋 Você deu um beijo no João!',
+          text: 'Eita, assim eu fico todo bobo... vem cá que eu quero mais um, meu bem! ❤️',
+          burst: 'heart',
+          count: 14
+        },
+        {
+          id: 'hug',
+          label: 'Abraço',
+          toast: '🤗 Abraço apertado no João!',
+          text: 'Que abraço bom, amor... não queria te soltar nunca mais.',
+          burst: 'heart',
+          count: 12
+        },
+        {
+          id: 'tickle',
+          label: 'Brincar / Cócegas',
+          toast: '😄 Você fez cócegas no João!',
+          text: 'Ei! Haha, para de rir! Desse jeito eu perco o jeito de rapaz sério!',
+          burst: 'laugh',
+          count: 12
+        },
+        {
+          id: 'hand',
+          label: 'Dar as mãos',
+          toast: '🤝 Vocês estão de mãos dadas! (H para soltar)',
+          text: 'Ei, eu te amo',
+          burst: 'heart',
+          count: 14
+        },
+        {
+          id: 'hair',
+          label: 'Elogiar / Carinho no cabelo',
+          toast: '✨ Carinho no cabelo do João!',
+          text: 'Você tá linda hoje, amor. Obrigado por fazer esse fim de tarde tão especial. ❤️',
+          burst: 'heart',
+          count: 10
+        }
+      ];
+      let lastCoupleActionIdx = -1;
+      const loveAnim = { active: false, type: null, timer: 0, dur: 1.85 };
+      let holdingHands = false;
+      const btnJoaoAction = document.getElementById('btn-joao-action');
+      const btnReleaseHands = document.getElementById('btn-release-hands');
+
+      function releaseHands(showMsg = true) {
+        if (!holdingHands) return;
+        holdingHands = false;
+        joao.mode = 'returning';
+        joao.homeX = Math.max(60, Math.min(ZONE_W - 60, madu.x + 76));
+        joao.homeY = Math.max(60, Math.min(currentZone === 0 ? 515 : ZONE_H - 60, madu.y + 8));
+        btnReleaseHands.classList.add('hidden');
+        if (showMsg) {
+          SFX.call();
+          showToast('🤝 Vocês soltaram as mãos.');
+        }
+      }
+
+      function triggerCoupleAction() {
+        let idx = Math.floor(Math.random() * COUPLE_ACTIONS.length);
+        if (idx === lastCoupleActionIdx) idx = (idx + 1) % COUPLE_ACTIONS.length;
+        lastCoupleActionIdx = idx;
+        const act = COUPLE_ACTIONS[idx];
+
+        // Reseta deslocamento vertical anterior antes de iniciar nova animação
+        madu.jumpY = 0;
+        joao.jumpY = 0;
+
+        // Pequena aproximação e orientação dos dois
+        madu.facing = madu.x <= joao.x ? 'right' : 'left';
+        joao.facing = madu.x <= joao.x ? 'left' : 'right';
+        loveAnim.active = true;
+        loveAnim.type = act.id === 'tickle' ? 'play' : act.id;
+        loveAnim.dur = 1.85;
+        loveAnim.timer = loveAnim.dur;
+
+        if (act.id === 'hand') {
+          holdingHands = true;
+          joao.mode = 'holding';
+          btnReleaseHands.classList.remove('hidden');
+        }
+
+        const mx = (madu.x + joao.x) / 2;
+        const my = Math.min(madu.y, joao.y) - 34;
+        spawnBurst(mx, my, act.burst, act.count);
+        SFX.heart();
+        showToast(act.toast);
+        completeQuest('q1');
+        openDialogue('João', act.id === 'hand' ? act.text : `${act.text} (${getTip()})`, 'joao');
+      }
 
       const cutscene = { active: false, timer: 0 };
 
@@ -905,28 +1082,49 @@
         shellsCollected: 0,
         planksFound: false,
         benchFixed: false,
+        boatPushed: false,
+        firewoodFound: false,
+        campfireLit: false,
+        hasWateringCan: false,
         flowersHarvested: 0,
         hasFruit: false,
+        fenceFixed: false,
         logMoved: false,
         hasToy: false,
         toyDelivered: false,
+        pebblesCollected: 0,
+        bridgeFixed: false,
+        birdhouseFixed: false,
+        berriesCollected: 0,
+        basketCarried: false,
         picnicPlaced: false,
-        lanternsLit: false,
+        umbrellaLanternsDone: false,
+        telescopeUsed: false,
         quests: {
-          q1: { title: '1. Falar com o João', desc: 'Converse com o João na praia (ou aperte C).', done: false },
-          q2: { title: '2. Fazer carinho no Noah', desc: 'Encontre e faça carinho no nosso filho perto da água.', done: false },
-          q3: { title: '3. Coletar conchas (0/4)', desc: 'Pegue as 4 conchas brilhantes pela praia e pelo píer.', done: false },
-          q4: { title: '4. Consertar o banco da praia', desc: 'Ache as tábuas e chame o João (C) para ajudar a martelar.', done: false },
-          q5: { title: '5. Horta de flores (0/4)', desc: 'Na Zona 2, regue e colha as 4 flores dos canteiros.', done: false },
-          q6: { title: '6. Frutas na árvore alta', desc: 'Na Zona 2, chame o João (C) perto da árvore alta.', done: false },
-          q7: { title: '7. Mover o tronco pesado', desc: 'Na Zona 2, chame o João (C) para liberar o atalho do bosque.', done: false },
-          q8: { title: '8. Brinquedo do Noah', desc: 'Pegue a bolinha na caixa do bosque e leve até o Noah.', done: false },
-          q9: { title: '9. Piquenique e lanterninhas', desc: 'Na Zona 3, monte a toalha e chame o João para acender as luzes.', done: false },
-          q10: { title: '10. Ler a carta no mirante', desc: 'Conclua tudo e abra a caixa de correio para o nosso final.', done: false }
+          q1:  { title: '1. Falar com o João', desc: 'Converse com o João na Praia (ou aperte C).', done: false },
+          q2:  { title: '2. Fazer carinho no Noah', desc: 'Encontre nosso filho perto da água e dê carinho.', done: false },
+          q3:  { title: '3. Coletar conchas (0/4)', desc: 'Pegue 4 conchas brilhantes na Praia e no Píer.', done: false },
+          q4:  { title: '4. [João] Consertar o banco', desc: 'Pegue as tábuas e chame o João (C) perto do banco quebrado.', done: false },
+          q5:  { title: '5. [João] Empurrar o barquinho', desc: 'Chame o João (C) perto do barco encalhado no píer.', done: false },
+          q6:  { title: '6. [João] Acender a fogueira', desc: 'Pegue a lenha seca e chame o João (C) perto da fogueira.', done: false },
+          q7:  { title: '7. Achar o regador', desc: 'Na Zona 2, encontre o regador perto da entrada da horta.', done: false },
+          q8:  { title: '8. Horta de flores (0/4)', desc: 'Na Zona 2, regue e colha as 4 flores dos canteiros.', done: false },
+          q9:  { title: '9. [João] Frutas na árvore alta', desc: 'Na Zona 2, chame o João (C) perto da árvore alta.', done: false },
+          q10: { title: '10. [João] Consertar a cerca', desc: 'Na Zona 2, chame o João (C) perto da cerca caída da horta.', done: false },
+          q11: { title: '11. [João] Tronco e brinquedo', desc: 'Na Zona 2, chame o João (C) no tronco e pegue o brinquedo do Noah.', done: false },
+          q12: { title: '12. Pedrinhas da cachoeira (0/3)', desc: 'Na Zona 3, ache 3 pedrinhas brilhantes na margem.', done: false },
+          q13: { title: '13. [João] Pontezinha quebrada', desc: 'Na Zona 3, chame o João (C) perto da ponte da cachoeira.', done: false },
+          q14: { title: '14. [João] Casinha de passarinho', desc: 'Na Zona 3, chame o João (C) perto da árvore alta da cachoeira.', done: false },
+          q15: { title: '15. Colher amoras (0/2)', desc: 'Na Zona 3, colha amoras silvestres para a geleia.', done: false },
+          q16: { title: '16. [João] Cesta pesada', desc: 'Na Zona 3, chame o João (C) para levar a cesta até o Mirante.', done: false },
+          q17: { title: '17. Montar o piquenique', desc: 'Na Zona 4 (Mirante), organize a toalha e os itens.', done: false },
+          q18: { title: '18. [João] Guarda-sol e lanternas', desc: 'Na Zona 4, chame o João (C) para fincar o guarda-sol e acender as luzes.', done: false },
+          q19: { title: '19. Ajustar o telescópio', desc: 'Na Zona 4, olhe a vista do mar no telescópio.', done: false },
+          q20: { title: '20. Ler a carta no mirante', desc: 'Complete tudo e abra a caixa de correio para o final!', done: false }
         }
       };
 
-      // Zona 1: Praia do Pôr do Sol
+      // Zona 0: Praia do Pôr do Sol
       const shells = [
         { x: 250, y: 420, col: '#c8a2f8', name: 'Concha Roxa', collected: false },
         { x: 430, y: 485, col: '#f79ab4', name: 'Concha Rosa', collected: false },
@@ -935,8 +1133,12 @@
       ];
       const planksSpot = { x: 845, y: 318, found: false };
       const bench = { x: 616, y: 336, w: 66, h: 26, fixed: false };
+      const boat = { x: 222, y: 492, pushed: false };
+      const firewoodSpot = { x: 890, y: 430, found: false };
+      const campfire = { x: 760, y: 356, lit: false };
 
-      // Zona 2: Trilha do Bosque e Horta
+      // Zona 1: Trilha do Bosque e Horta
+      const wateringCanSpot = { x: 312, y: 540, found: false };
       const plots = [
         { x: 350, y: 270, w: 40, h: 32, state: 0, timer: 0, col: '#ff85a1' },
         { x: 404, y: 270, w: 40, h: 32, state: 0, timer: 0, col: '#ffd166' },
@@ -944,35 +1146,67 @@
         { x: 404, y: 318, w: 40, h: 32, state: 0, timer: 0, col: '#f4976c' }
       ];
       const fruitTree = { x: 250, y: 310, picked: false };
+      const fenceSpot = { x: 380, y: 384, w: 72, h: 16, fixed: false };
       const heavyLog = { x: 690, y: 286, w: 64, h: 26, moved: false };
       const toySpot = { x: 775, y: 235, found: false };
 
+      // Zona 2: Bosque Secreto da Cachoeira
+      const pebbles = [
+        { x: 280, y: 440, col: '#9bf6ff', collected: false },
+        { x: 520, y: 470, col: '#c8b6ff', collected: false },
+        { x: 730, y: 420, col: '#ffd98a', collected: false }
+      ];
+      const bridgeSpot = { x: 510, y: 315, w: 74, h: 36, fixed: false };
+      const birdhouseTree = { x: 260, y: 250, fixed: false };
+      const berryBushes = [
+        { x: 760, y: 275, picked: false },
+        { x: 830, y: 335, picked: false }
+      ];
+      const heavyBasket = { x: 640, y: 495, carried: false };
+
       // Zona 3: Mirante do Piquenique
-      const mailbox = { x: 645, y: 295, opened: false };
+      const mailbox = { x: 665, y: 295, opened: false };
       const picnic = { x: 472, y: 270, w: 96, h: 64 };
       const lanternSpot = { x: 432, y: 248 };
+      const telescopeSpot = { x: 356, y: 252, used: false };
 
       function saveGame() {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify({
             zone: currentZone,
-            shellsCollected: state.shellsCollected,
-            planksFound: state.planksFound,
-            benchFixed: state.benchFixed,
-            flowersHarvested: state.flowersHarvested,
-            hasFruit: state.hasFruit,
-            logMoved: state.logMoved,
-            hasToy: state.hasToy,
-            toyDelivered: state.toyDelivered,
-            picnicPlaced: state.picnicPlaced,
-            lanternsLit: state.lanternsLit,
+            state: {
+              shellsCollected: state.shellsCollected,
+              planksFound: state.planksFound,
+              benchFixed: state.benchFixed,
+              boatPushed: state.boatPushed,
+              firewoodFound: state.firewoodFound,
+              campfireLit: state.campfireLit,
+              hasWateringCan: state.hasWateringCan,
+              flowersHarvested: state.flowersHarvested,
+              hasFruit: state.hasFruit,
+              fenceFixed: state.fenceFixed,
+              logMoved: state.logMoved,
+              hasToy: state.hasToy,
+              toyDelivered: state.toyDelivered,
+              pebblesCollected: state.pebblesCollected,
+              bridgeFixed: state.bridgeFixed,
+              birdhouseFixed: state.birdhouseFixed,
+              berriesCollected: state.berriesCollected,
+              basketCarried: state.basketCarried,
+              picnicPlaced: state.picnicPlaced,
+              umbrellaLanternsDone: state.umbrellaLanternsDone,
+              telescopeUsed: state.telescopeUsed
+            },
             endingUnlocked,
             done: Object.fromEntries(Object.entries(state.quests).map(([k, v]) => [k, v.done])),
             shells: shells.map((s) => s.collected),
             plots: plots.map((p) => p.state),
-            planksSpotFound: planksSpot.found,
+            pebbles: pebbles.map((p) => p.collected),
+            berryBushes: berryBushes.map((b) => b.picked),
+            planksFound: planksSpot.found,
+            firewoodFound: firewoodSpot.found,
+            canFound: wateringCanSpot.found,
             fruitPicked: fruitTree.picked,
-            heavyLogMoved: heavyLog.moved,
             toyFound: toySpot.found,
             mailboxOpened: mailbox.opened
           }));
@@ -984,27 +1218,29 @@
           const raw = localStorage.getItem(SAVE_KEY);
           if (!raw) return;
           const d = JSON.parse(raw);
-          if (typeof d.zone === 'number') currentZone = Math.max(0, Math.min(2, d.zone));
-          state.shellsCollected = d.shellsCollected || 0;
-          state.planksFound = !!d.planksFound;
-          state.benchFixed = !!d.benchFixed;
-          state.flowersHarvested = d.flowersHarvested || 0;
-          state.hasFruit = !!d.hasFruit;
-          state.logMoved = !!d.logMoved;
-          state.hasToy = !!d.hasToy;
-          state.toyDelivered = !!d.toyDelivered;
-          state.picnicPlaced = !!d.picnicPlaced;
-          state.lanternsLit = !!d.lanternsLit;
+          if (typeof d.zone === 'number') currentZone = Math.max(0, Math.min(3, d.zone));
+          if (d.state) Object.assign(state, d.state);
           endingUnlocked = !!d.endingUnlocked;
           if (d.done) Object.keys(state.quests).forEach((k) => { if (d.done[k]) state.quests[k].done = true; });
           if (Array.isArray(d.shells)) d.shells.forEach((v, i) => { if (shells[i]) shells[i].collected = !!v; });
           if (Array.isArray(d.plots)) d.plots.forEach((v, i) => { if (plots[i]) plots[i].state = v || 0; });
-          if (d.planksSpotFound) planksSpot.found = true;
-          if (d.fruitPicked) fruitTree.picked = true;
-          if (d.heavyLogMoved) heavyLog.moved = true;
-          if (d.benchFixed) bench.fixed = true;
-          if (d.toyFound) toySpot.found = true;
-          if (d.mailboxOpened) mailbox.opened = true;
+          if (Array.isArray(d.pebbles)) d.pebbles.forEach((v, i) => { if (pebbles[i]) pebbles[i].collected = !!v; });
+          if (Array.isArray(d.berryBushes)) d.berryBushes.forEach((v, i) => { if (berryBushes[i]) berryBushes[i].picked = !!v; });
+          planksSpot.found = !!d.planksFound;
+          bench.fixed = !!state.benchFixed;
+          boat.pushed = !!state.boatPushed;
+          firewoodSpot.found = !!d.firewoodFound;
+          campfire.lit = !!state.campfireLit;
+          wateringCanSpot.found = !!d.canFound;
+          fruitTree.picked = !!d.fruitPicked;
+          fenceSpot.fixed = !!state.fenceFixed;
+          heavyLog.moved = !!state.logMoved;
+          toySpot.found = !!d.toyFound;
+          bridgeSpot.fixed = !!state.bridgeFixed;
+          birdhouseTree.fixed = !!state.birdhouseFixed;
+          heavyBasket.carried = !!state.basketCarried;
+          telescopeSpot.used = !!state.telescopeUsed;
+          mailbox.opened = !!d.mailboxOpened;
           if (endingUnlocked) document.getElementById('btn-minigames').classList.remove('hidden');
         } catch (_) {}
       }
@@ -1024,7 +1260,7 @@
       }
 
       function completeQuest(id) {
-        if (state.quests[id].done) return;
+        if (!state.quests[id] || state.quests[id].done) return;
         state.quests[id].done = true;
         SFX.quest();
         showToast(`✅ ${state.quests[id].title}`);
@@ -1032,22 +1268,25 @@
         saveGame();
       }
 
-      function firstNineDone() {
-        const q = state.quests;
-        return q.q1.done && q.q2.done && q.q3.done && q.q4.done &&
-          q.q5.done && q.q6.done && q.q7.done && q.q8.done && q.q9.done;
+      function firstNineteenDone() {
+        for (let i = 1; i <= 19; i++) {
+          if (!state.quests[`q${i}`].done) return false;
+        }
+        return true;
       }
 
       function updateQuestUI() {
-        const keys = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'];
+        const keys = Array.from({ length: 20 }, (_, i) => `q${i + 1}`);
         state.quests.q3.title = `3. Coletar conchas (${state.shellsCollected}/4)`;
-        state.quests.q5.title = `5. Horta de flores (${state.flowersHarvested}/4)`;
+        state.quests.q8.title = `8. Horta de flores (${state.flowersHarvested}/4)`;
+        state.quests.q12.title = `12. Pedrinhas da cachoeira (${state.pebblesCollected}/3)`;
+        state.quests.q15.title = `15. Colher amoras (${state.berriesCollected}/2)`;
         const doneCount = keys.filter((k) => state.quests[k].done).length;
-        document.getElementById('quest-badge').textContent = `${doneCount}/10`;
-        document.getElementById('quest-bar').style.width = `${(doneCount / 10) * 100}%`;
+        document.getElementById('quest-badge').textContent = `${doneCount}/20`;
+        document.getElementById('quest-bar').style.width = `${(doneCount / 20) * 100}%`;
         document.getElementById('quest-list').innerHTML = keys.map((k) => {
           const q = state.quests[k];
-          const locked = k === 'q10' && !firstNineDone() && !q.done;
+          const locked = k === 'q20' && !firstNineteenDone() && !q.done;
           return `<div class="quest-item ${q.done ? 'done' : (locked ? 'locked' : '')}">
             <div>${q.done ? '✅' : (locked ? '🔒' : '❗')} ${q.title}</div>
             <div class="quest-desc">${q.desc}</div>
@@ -1056,9 +1295,14 @@
       }
 
       function updateMinimap() {
-        const names = ['1. Praia do Pôr do Sol', '2. Trilha do Bosque e Horta', '3. Mirante do Piquenique'];
+        const names = [
+          '1. Praia do Pôr do Sol',
+          '2. Trilha do Bosque e Horta',
+          '3. Bosque da Cachoeira',
+          '4. Mirante do Piquenique'
+        ];
         document.getElementById('zone-label').textContent = names[currentZone];
-        [0, 1, 2].forEach((i) => {
+        [0, 1, 2, 3].forEach((i) => {
           document.getElementById(`mm-${i}`).classList.toggle('active', i === currentZone);
         });
       }
@@ -1066,8 +1310,8 @@
       // ============================================================
       // 5. PERSONAGENS, PARTÍCULAS E TRANSIÇÃO
       // ============================================================
-      const madu = { x: 470, y: 405, speed: 122, facing: 'down', walkTimer: 0, moving: false };
-      const joao = { x: 565, y: 392, homeX: 565, homeY: 392, mode: 'idle', facing: 'down', walkTimer: 0, moving: false, nearTimer: 0 };
+      const madu = { x: 470, y: 405, speed: 122, facing: 'down', walkTimer: 0, moving: false, jumpY: 0 };
+      const joao = { x: 565, y: 392, homeX: 565, homeY: 392, mode: 'idle', facing: 'down', walkTimer: 0, moving: false, nearTimer: 0, jumpY: 0 };
       const noah = { x: 650, y: 438, facing: 'left', wagFast: 0, jump: 0 };
 
       const particles = [];
@@ -1094,8 +1338,13 @@
         setTimeout(() => {
           currentZone = nextZone;
           madu.x = spawnX; madu.y = spawnY;
-          joao.x = spawnX + 90; joao.y = spawnY + 10;
-          joao.homeX = joao.x; joao.homeY = joao.y; joao.mode = 'idle';
+          if (holdingHands) {
+            joao.x = spawnX + 34; joao.y = spawnY;
+            joao.mode = 'holding';
+          } else {
+            joao.x = spawnX + 90; joao.y = spawnY + 10;
+            joao.homeX = joao.x; joao.homeY = joao.y; joao.mode = 'idle';
+          }
           noah.x = spawnX - 60; noah.y = spawnY + 24;
           updateMinimap();
           saveGame();
@@ -1128,79 +1377,96 @@
         const q = state.quests;
         if (!q.q2.done) return 'Vai lá fazer carinho no Noah, nosso filho tá te esperando perto da água!';
         if (!q.q3.done) return `Ainda faltam ${4 - state.shellsCollected} conchas aqui pela praia e pelo píer.`;
-        if (!q.q4.done) return state.planksFound
-          ? 'Agora chega perto do banco da praia e me chama (C) que a gente conserta junto!'
-          : 'Acho que vi umas tábuas de madeira soltas ali pro lado direito da praia.';
-        if (!q.q5.done) return `Sobe pra Zona 2 e rega/colhe as flores (${state.flowersHarvested}/4)!`;
-        if (!q.q6.done) return 'Chega perto da árvore alta na Zona 2 e me chama (C) que eu alcanço as frutas!';
-        if (!q.q7.done) return 'Tem um tronco pesado no bosque da Zona 2. Me chama (C) lá que a gente empurra juntos!';
-        if (!q.q8.done) return state.hasToy
-          ? 'Agora leva a bolinha até o Noah pro nosso filho brincar!'
-          : 'Pega o brinquedo do Noah que tava atrás do tronco no bosque!';
-        if (!q.q9.done) return state.picnicPlaced
-          ? 'Chama (C) perto do mirante pra gente acender e pendurar as lanterninhas!'
-          : 'Sobe pro Mirante (Zona 3) e organiza a toalha de piquenique!';
-        if (!q.q10.done) return 'Tudo pronto, amor! Abre a caixa de correio lá no mirante! ❤️';
+        if (!q.q4.done) return state.planksFound ? 'Chama (C) perto do banco da praia pra gente consertar junto!' : 'Pega as tábuas ali pro lado direito da praia.';
+        if (!q.q5.done) return 'Vem perto do barquinho encalhado no píer e me chama (C) pra empurrar pra água!';
+        if (!q.q6.done) return state.firewoodFound ? 'Agora chama (C) perto da fogueira apagada!' : 'Tem lenha seca no lado direito perto da areia.';
+        if (!q.q7.done) return 'Sobe pra Zona 2 (Horta) e procura o regador perto da entrada!';
+        if (!q.q8.done) return `Na Zona 2, rega e colhe as flores (${state.flowersHarvested}/4)!`;
+        if (!q.q9.done) return 'Chega perto da árvore alta na Zona 2 e me chama (C) que eu alcanço as frutas!';
+        if (!q.q10.done) return 'Tem uma cerca caída perto da horta. Me chama (C) lá!';
+        if (!q.q11.done) return state.logMoved ? (state.hasToy ? 'Leva a bolinha pro Noah!' : 'Pega a bolinha atrás do tronco!') : 'Chama (C) no tronco pesado do bosque da Zona 2!';
+        if (!q.q12.done) return `Sobe pra Zona 3 (Cachoeira) e acha as pedrinhas (${state.pebblesCollected}/3)!`;
+        if (!q.q13.done) return 'Chama (C) na pontezinha da cachoeira pra gente firmar a tábua!';
+        if (!q.q14.done) return 'Chama (C) perto da árvore da casinha de passarinho na cachoeira!';
+        if (!q.q15.done) return `Colhe as amoras silvestres na cachoeira (${state.berriesCollected}/2)!`;
+        if (!q.q16.done) return 'Chama (C) perto da cesta grande na Zona 3 pra gente levar pro Mirante!';
+        if (!q.q17.done) return 'Sobe pro Mirante (Zona 4) e organiza a toalha de piquenique!';
+        if (!q.q18.done) return 'Chama (C) no Mirante pra fincar o guarda-sol e acender as lanterninhas!';
+        if (!q.q19.done) return 'Olha o mar pelo telescópio do Mirante!';
+        if (!q.q20.done) return 'Tudo pronto, amor! Abre a caixa de correio no Mirante! ❤️';
         return LOVE_LINES[loveLineIdx++ % LOVE_LINES.length];
       }
 
-      function tryFixBenchWithJoao() {
-        if (bench.fixed || !state.planksFound) return false;
-        bench.fixed = true;
-        state.benchFixed = true;
-        spawnBurst(bench.x + bench.w / 2, bench.y, 'sparkle', 10);
-        spawnBurst(bench.x + bench.w / 2, bench.y - 10, 'heart', 8);
-        SFX.quest();
-        completeQuest('q4');
-        openDialogue('João', 'Prontinho! Você segurou as tábuas e eu martelei. Nosso banco ficou novo em folha, amor! ❤️', 'joao');
-        return true;
-      }
-
-      function tryPickFruitWithJoao() {
-        if (fruitTree.picked) return false;
-        fruitTree.picked = true;
-        state.hasFruit = true;
-        spawnBurst(fruitTree.x, fruitTree.y - 36, 'heart', 10);
-        SFX.quest();
-        completeQuest('q6');
-        openDialogue('João', 'Deixa comigo, amor! Peguei as frutas mais doces do galho alto pro nosso piquenique. ❤️', 'joao');
-        return true;
-      }
-
-      function tryMoveLogWithJoao() {
-        if (heavyLog.moved) return false;
-        heavyLog.moved = true;
-        state.logMoved = true;
-        spawnBurst(heavyLog.x + heavyLog.w / 2, heavyLog.y + 8, 'sparkle', 12);
-        SFX.quest();
-        completeQuest('q7');
-        openDialogue('João', 'Um, dois, três e... foi! Ainda bem que a gente empurrou juntos, amor. Agora o brinquedo do Noah tá livre!', 'joao');
-        return true;
-      }
-
-      function tryLightLanternsWithJoao() {
-        if (state.lanternsLit || !state.picnicPlaced) return false;
-        state.lanternsLit = true;
-        spawnBurst(picnic.x + 48, picnic.y - 6, 'sparkle', 14);
-        spawnBurst(picnic.x + 48, picnic.y - 10, 'heart', 10);
-        SFX.quest();
-        completeQuest('q9');
-        openDialogue('João', 'Lanterninhas acesas e piquenique montado! Agora lê a carta lá na caixa de correio, meu bem. ❤️', 'joao');
-        return true;
-      }
-
       function checkJoaoHelpNear() {
-        if (currentZone === 0 && state.planksFound && !bench.fixed && dist(madu.x, madu.y, bench.x + bench.w / 2, bench.y + 12) < 120) {
-          return tryFixBenchWithJoao();
+        // Zona 0: Banco, Barco e Fogueira
+        if (currentZone === 0) {
+          if (state.planksFound && !bench.fixed && dist(madu.x, madu.y, bench.x + bench.w / 2, bench.y + 12) < 125) {
+            bench.fixed = true; state.benchFixed = true;
+            spawnBurst(bench.x + 33, bench.y, 'sparkle', 10); SFX.quest(); completeQuest('q4');
+            openDialogue('João', 'Banco consertado, amor! Você segurou as tábuas e eu martelei certinho. ❤️', 'joao');
+            return true;
+          }
+          if (!boat.pushed && dist(madu.x, madu.y, boat.x, boat.y) < 125) {
+            boat.pushed = true; state.boatPushed = true;
+            spawnBurst(boat.x, boat.y, 'water', 12); SFX.quest(); completeQuest('q5');
+            openDialogue('João', 'Um, dois e... foi! O barquinho tá flutuando na água rasa de novo!', 'joao');
+            return true;
+          }
+          if (state.firewoodFound && !campfire.lit && dist(madu.x, madu.y, campfire.x, campfire.y) < 125) {
+            campfire.lit = true; state.campfireLit = true;
+            spawnBurst(campfire.x, campfire.y, 'sparkle', 12); SFX.quest(); completeQuest('q6');
+            openDialogue('João', 'Fogueira quentinha e acesa! Só não esquece de mim quando o vento esfriar. ❤️', 'joao');
+            return true;
+          }
         }
-        if (currentZone === 1 && !fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 125) {
-          return tryPickFruitWithJoao();
+        // Zona 1: Árvore alta, Cerca e Tronco
+        if (currentZone === 1) {
+          if (!fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 125) {
+            fruitTree.picked = true; state.hasFruit = true;
+            spawnBurst(fruitTree.x, fruitTree.y - 36, 'heart', 10); SFX.quest(); completeQuest('q9');
+            openDialogue('João', 'Peguei as frutas mais doces do galho alto pro nosso piquenique, meu bem!', 'joao');
+            return true;
+          }
+          if (!fenceSpot.fixed && dist(madu.x, madu.y, fenceSpot.x + 36, fenceSpot.y + 8) < 125) {
+            fenceSpot.fixed = true; state.fenceFixed = true;
+            spawnBurst(fenceSpot.x + 36, fenceSpot.y, 'sparkle', 10); SFX.quest(); completeQuest('q10');
+            openDialogue('João', 'Prontinho! Cerca da horta levantada e firme de novo.', 'joao');
+            return true;
+          }
+          if (!heavyLog.moved && dist(madu.x, madu.y, heavyLog.x + 32, heavyLog.y + 12) < 130) {
+            heavyLog.moved = true; state.logMoved = true;
+            spawnBurst(heavyLog.x + 32, heavyLog.y, 'sparkle', 12); SFX.quest();
+            openDialogue('João', 'Foi! Agora a caixa com o brinquedo do Noah tá livre ali atrás.', 'joao');
+            return true;
+          }
         }
-        if (currentZone === 1 && !heavyLog.moved && dist(madu.x, madu.y, heavyLog.x + heavyLog.w / 2, heavyLog.y + 12) < 130) {
-          return tryMoveLogWithJoao();
+        // Zona 2: Pontezinha, Casinha de passarinho e Cesta pesada
+        if (currentZone === 2) {
+          if (!bridgeSpot.fixed && dist(madu.x, madu.y, bridgeSpot.x + 37, bridgeSpot.y + 18) < 130) {
+            bridgeSpot.fixed = true; state.bridgeFixed = true;
+            spawnBurst(bridgeSpot.x + 37, bridgeSpot.y, 'sparkle', 12); SFX.quest(); completeQuest('q13');
+            openDialogue('João', 'Pontezinha da cachoeira reforçada! Agora tá seguro passar.', 'joao');
+            return true;
+          }
+          if (!birdhouseTree.fixed && dist(madu.x, madu.y, birdhouseTree.x, birdhouseTree.y) < 125) {
+            birdhouseTree.fixed = true; state.birdhouseFixed = true;
+            spawnBurst(birdhouseTree.x, birdhouseTree.y - 26, 'heart', 10); SFX.quest(); completeQuest('q14');
+            openDialogue('João', 'Coloquei a casinha de passarinho de volta no galho alto. Que fofura!', 'joao');
+            return true;
+          }
+          if (!heavyBasket.carried && dist(madu.x, madu.y, heavyBasket.x, heavyBasket.y) < 130) {
+            heavyBasket.carried = true; state.basketCarried = true;
+            spawnBurst(heavyBasket.x, heavyBasket.y, 'sparkle', 12); SFX.quest(); completeQuest('q16');
+            openDialogue('João', 'Eu carrego a cesta grande até o Mirante pra você, amor!', 'joao');
+            return true;
+          }
         }
-        if (currentZone === 2 && state.picnicPlaced && !state.lanternsLit && dist(madu.x, madu.y, picnic.x + picnic.w / 2, picnic.y + picnic.h / 2) < 140) {
-          return tryLightLanternsWithJoao();
+        // Zona 3: Guarda-sol e lanternas
+        if (currentZone === 3 && state.picnicPlaced && !state.umbrellaLanternsDone && dist(madu.x, madu.y, picnic.x + 48, picnic.y + 32) < 145) {
+          state.umbrellaLanternsDone = true;
+          spawnBurst(picnic.x + 48, picnic.y - 12, 'heart', 14); SFX.quest(); completeQuest('q18');
+          openDialogue('João', 'Guarda-sol fincado e lanterninhas acesas! O Mirante tá mágico, meu bem. ❤️', 'joao');
+          return true;
         }
         return false;
       }
@@ -1208,6 +1474,7 @@
       function callJoao() {
         ensureAudio();
         if (!started || dialogueOpen || cutscene.active) return;
+        if (holdingHands) releaseHands(false);
         SFX.call();
         joao.mode = 'coming';
         joao.nearTimer = 4.5;
@@ -1228,32 +1495,42 @@
           shells.forEach((s, i) => {
             if (!s.collected) list.push({ id: `shell_${i}`, idx: i, label: `Pegar ${s.name} 🐚`, x: s.x, y: s.y, r: 40 });
           });
-          if (!planksSpot.found) {
-            list.push({ id: 'planks', label: 'Pegar tábuas de madeira 🪵', x: planksSpot.x, y: planksSpot.y, r: 44 });
-          }
-          if (!bench.fixed) {
-            list.push({ id: 'bench', label: state.planksFound ? 'Consertar banco (chame João) 🔨' : 'Banco quebrado 🪑', x: bench.x + bench.w / 2, y: bench.y + 12, r: 56 });
-          }
+          if (!planksSpot.found) list.push({ id: 'planks', label: 'Pegar tábuas de madeira 🪵', x: planksSpot.x, y: planksSpot.y, r: 44 });
+          if (!bench.fixed) list.push({ id: 'bench', label: state.planksFound ? 'Consertar banco (chame João) 🔨' : 'Banco quebrado 🪑', x: bench.x + 33, y: bench.y + 12, r: 56 });
+          if (!boat.pushed) list.push({ id: 'boat', label: 'Empurrar barquinho (chame João) ⛵', x: boat.x, y: boat.y, r: 58 });
+          if (!firewoodSpot.found) list.push({ id: 'firewood', label: 'Pegar lenha seca 🪵', x: firewoodSpot.x, y: firewoodSpot.y, r: 44 });
+          if (!campfire.lit) list.push({ id: 'campfire', label: state.firewoodFound ? 'Acender fogueira (chame João) 🔥' : 'Fogueira apagada 🔥', x: campfire.x, y: campfire.y, r: 52 });
         } else if (currentZone === 1) {
+          if (!wateringCanSpot.found) list.push({ id: 'can', label: 'Pegar regador 🚿', x: wateringCanSpot.x, y: wateringCanSpot.y, r: 46 });
           plots.forEach((p, i) => {
-            let lbl = 'Regar canteiro 💧';
+            let lbl = state.hasWateringCan ? 'Regar canteiro 💧' : 'Precisa do regador';
             if (p.state === 1) lbl = 'Crescendo... 🌱';
             if (p.state === 2) lbl = 'Colher flor 🌸';
             if (p.state === 3) lbl = 'Já colhido ✨';
-            list.push({ id: `plot_${i}`, idx: i, label: lbl, x: p.x + p.w / 2, y: p.y + p.h / 2, r: 40 });
+            list.push({ id: `plot_${i}`, idx: i, label: lbl, x: p.x + 20, y: p.y + 16, r: 42 });
           });
-          if (!fruitTree.picked) list.push({ id: 'fruit_tree', label: 'Árvore alta (frutas) 🧺', x: fruitTree.x, y: fruitTree.y + 10, r: 58 });
-          if (!heavyLog.moved) list.push({ id: 'heavy_log', label: 'Tronco pesado (chame João) 🪵', x: heavyLog.x + heavyLog.w / 2, y: heavyLog.y + 12, r: 62 });
-          if (heavyLog.moved && !toySpot.found) list.push({ id: 'toy', label: 'Pegar brinquedo do Noah 🎾', x: toySpot.x, y: toySpot.y, r: 46 });
+          if (!fruitTree.picked) list.push({ id: 'fruit_tree', label: 'Árvore alta (chame João) 🧺', x: fruitTree.x, y: fruitTree.y + 10, r: 58 });
+          if (!fenceSpot.fixed) list.push({ id: 'fence', label: 'Cerca caída (chame João) 🪵', x: fenceSpot.x + 36, y: fenceSpot.y + 8, r: 56 });
+          if (!heavyLog.moved) list.push({ id: 'heavy_log', label: 'Tronco pesado (chame João) 🪵', x: heavyLog.x + 32, y: heavyLog.y + 12, r: 62 });
+          if (heavyLog.moved && !toySpot.found) list.push({ id: 'toy', label: 'Pegar brinquedo do Noah 🎾', x: toySpot.x, y: toySpot.y, r: 48 });
+        } else if (currentZone === 2) {
+          pebbles.forEach((p, i) => {
+            if (!p.collected) list.push({ id: `pebble_${i}`, idx: i, label: 'Pegar pedrinha brilhante ✨', x: p.x, y: p.y, r: 40 });
+          });
+          if (!bridgeSpot.fixed) list.push({ id: 'bridge', label: 'Pontezinha quebrada (chame João) 🌉', x: bridgeSpot.x + 37, y: bridgeSpot.y + 18, r: 64 });
+          if (!birdhouseTree.fixed) list.push({ id: 'birdhouse', label: 'Casinha de passarinho (chame João) 🐦', x: birdhouseTree.x, y: birdhouseTree.y + 10, r: 58 });
+          berryBushes.forEach((b, i) => {
+            if (!b.picked) list.push({ id: `berry_${i}`, idx: i, label: 'Colher amoras 🫐', x: b.x, y: b.y, r: 44 });
+          });
+          if (!heavyBasket.carried) list.push({ id: 'basket', label: 'Cesta pesada (chame João) 🧺', x: heavyBasket.x, y: heavyBasket.y, r: 58 });
         } else {
-          list.push({ id: 'mailbox', label: firstNineDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x, y: mailbox.y, r: 52 });
+          list.push({ id: 'mailbox', label: firstNineteenDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x, y: mailbox.y, r: 52 });
           list.push({
             id: 'picnic',
-            label: !state.picnicPlaced ? 'Montar toalha de piquenique ☕' : (!state.lanternsLit ? 'Acender lanterninhas (chame João) 🏮' : 'Toalha de piquenique ☕'),
-            x: picnic.x + picnic.w / 2,
-            y: picnic.y + picnic.h / 2,
-            r: 64
+            label: !state.picnicPlaced ? 'Montar toalha de piquenique ☕' : (!state.umbrellaLanternsDone ? 'Guarda-sol e lanternas (chame João) 🏮' : 'Toalha de piquenique ☕'),
+            x: picnic.x + 48, y: picnic.y + 32, r: 66
           });
+          if (!telescopeSpot.used) list.push({ id: 'telescope', label: 'Olhar no telescópio 🔭', x: telescopeSpot.x, y: telescopeSpot.y, r: 50 });
         }
         return list;
       }
@@ -1270,24 +1547,15 @@
       function interact(it) {
         if (!it) return;
         if (it.id === 'joao') {
-          if (checkJoaoHelpNear()) return;
-          spawnBurst(joao.x, joao.y - 30, 'heart', 8);
-          SFX.heart();
-          const line = state.quests.q1.done
-            ? `${LOVE_LINES[loveLineIdx++ % LOVE_LINES.length]} (${getTip()})`
-            : 'Oi, amor! Que bom te ver aqui. Vamos curtir esse fim de tarde com o nosso filho?';
-          completeQuest('q1');
-          openDialogue('João', line, 'joao');
+          triggerCoupleAction();
           return;
         }
         if (it.id === 'noah') {
           noah.wagFast = 3.8; noah.jump = 0.7;
-          spawnBurst(noah.x, noah.y - 16, 'heart', 10);
-          SFX.heart();
+          spawnBurst(noah.x, noah.y - 16, 'heart', 10); SFX.heart();
           if (state.hasToy && !state.toyDelivered) {
-            state.toyDelivered = true;
-            completeQuest('q8');
-            openDialogue('Noah', 'Au au! Nosso filho pegou a bolinha todo animado e deu um pulinho de alegria! 🎾❤️', 'noah');
+            state.toyDelivered = true; completeQuest('q11');
+            openDialogue('Noah', 'Au au! Nosso filho pegou a bolinha todo animado! 🎾❤️', 'noah');
             return;
           }
           completeQuest('q2');
@@ -1295,104 +1563,104 @@
           return;
         }
         if (it.id.startsWith('shell_')) {
-          const s = shells[it.idx];
-          s.collected = true;
-          state.shellsCollected++;
-          spawnBurst(s.x, s.y, 'sparkle', 8);
-          SFX.water();
-          if (state.shellsCollected >= 4) completeQuest('q3');
-          else { updateQuestUI(); saveGame(); }
+          const s = shells[it.idx]; s.collected = true; state.shellsCollected++;
+          spawnBurst(s.x, s.y, 'sparkle', 8); SFX.water();
+          if (state.shellsCollected >= 4) completeQuest('q3'); else { updateQuestUI(); saveGame(); }
           openDialogue('Madu', `Achei a ${s.name}! (${state.shellsCollected}/4)`, 'madu');
           return;
         }
         if (it.id === 'planks') {
-          planksSpot.found = true;
-          state.planksFound = true;
-          spawnBurst(planksSpot.x, planksSpot.y, 'sparkle', 8);
-          SFX.water();
-          saveGame();
-          openDialogue('Madu', 'Boa! Achei as tábuas de madeira. Agora vou até o banco da praia e chamar o João (C) pra consertar comigo!', 'madu');
+          planksSpot.found = true; state.planksFound = true;
+          spawnBurst(planksSpot.x, planksSpot.y, 'sparkle', 8); SFX.water(); saveGame();
+          openDialogue('Madu', 'Achei as tábuas! Agora vou chamar o João (C) perto do banco quebrado.', 'madu');
           return;
         }
-        if (it.id === 'bench') {
-          if (!state.planksFound) {
-            openDialogue('Madu', 'Uma tábua do banco soltou. Acho que vi tábuas novas ali pro lado direito da praia!', 'madu');
-          } else if (dist(joao.x, joao.y, bench.x + bench.w / 2, bench.y + 12) < 120) {
-            tryFixBenchWithJoao();
-          } else {
-            openDialogue('Madu', 'Tá pesadinho pra segurar e martelar sozinha... vou apertar C para chamar o João!', 'madu');
-          }
+        if (it.id === 'bench' || it.id === 'boat' || it.id === 'campfire' || it.id === 'fruit_tree' || it.id === 'fence' || it.id === 'heavy_log' || it.id === 'bridge' || it.id === 'birdhouse' || it.id === 'basket') {
+          const lockMessages = {
+            bench: 'Não consigo consertar o banco sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            boat: 'Está pesado demais para empurrar sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            campfire: 'Está difícil acender a fogueira sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            fruit_tree: 'Está alto demais para eu alcançar sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            fence: 'Não consigo levantar essa cerca sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            heavy_log: 'Esse tronco está pesado demais sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            bridge: 'Está difícil firmar essa pontezinha sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            birdhouse: 'Está alto demais para pendurar a casinha sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!',
+            basket: 'Essa cesta está pesada demais para levar sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!'
+          };
+          openDialogue('Madu', lockMessages[it.id] || 'Aperte C ou "Chamar João" para ele vir me ajudar!', 'madu');
+          return;
+        }
+        if (it.id === 'firewood') {
+          firewoodSpot.found = true; state.firewoodFound = true;
+          spawnBurst(firewoodSpot.x, firewoodSpot.y, 'sparkle', 8); SFX.water(); saveGame();
+          openDialogue('Madu', 'Peguei a lenha seca! Agora vou chamar o João (C) perto da fogueira.', 'madu');
+          return;
+        }
+        if (it.id === 'can') {
+          wateringCanSpot.found = true; state.hasWateringCan = true;
+          spawnBurst(wateringCanSpot.x, wateringCanSpot.y, 'water', 9); SFX.water(); completeQuest('q7');
+          openDialogue('Madu', 'Achei o regador! Agora dá pra regar e colher as 4 flores da horta.', 'madu');
           return;
         }
         if (it.id.startsWith('plot_')) {
           const p = plots[it.idx];
           if (p.state === 0) {
-            p.state = 1; p.timer = 2.0;
-            spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'water', 9);
-            SFX.water(); showToast('💧 Canteiro regado! Espere crescer...');
-            saveGame();
+            if (!state.hasWateringCan) { openDialogue('Madu', 'Primeiro preciso achar o regador aqui perto da entrada da horta!', 'madu'); return; }
+            p.state = 1; p.timer = 1.8;
+            spawnBurst(p.x + 20, p.y + 16, 'water', 9); SFX.water(); showToast('💧 Canteiro regado!'); saveGame();
           } else if (p.state === 2) {
-            p.state = 3;
-            state.flowersHarvested++;
-            spawnBurst(p.x + p.w / 2, p.y + p.h / 2, 'heart', 8);
-            SFX.heart();
-            if (state.flowersHarvested >= 4) completeQuest('q5');
-            else { updateQuestUI(); saveGame(); }
-            openDialogue('Madu', `Colhi uma flor linda pro nosso piquenique! (${state.flowersHarvested}/4)`, 'madu');
-          }
-          return;
-        }
-        if (it.id === 'fruit_tree') {
-          if (dist(joao.x, joao.y, fruitTree.x, fruitTree.y) < 125) {
-            tryPickFruitWithJoao();
-          } else {
-            openDialogue('Madu', 'Essas frutas do piquenique estão muito altas! Vou apertar C para chamar o João e ele me ajudar.', 'madu');
-          }
-          return;
-        }
-        if (it.id === 'heavy_log') {
-          if (dist(joao.x, joao.y, heavyLog.x + heavyLog.w / 2, heavyLog.y + 12) < 130) {
-            tryMoveLogWithJoao();
-          } else {
-            openDialogue('Madu', 'Esse tronco caído tá muito pesado e bloqueia a caixa do brinquedo do Noah! Vou chamar o João (C).', 'madu');
+            p.state = 3; state.flowersHarvested++;
+            spawnBurst(p.x + 20, p.y + 16, 'heart', 8); SFX.heart();
+            if (state.flowersHarvested >= 4) completeQuest('q8'); else { updateQuestUI(); saveGame(); }
+            openDialogue('Madu', `Colhi uma flor linda! (${state.flowersHarvested}/4)`, 'madu');
           }
           return;
         }
         if (it.id === 'toy') {
           toySpot.found = true; state.hasToy = true;
-          spawnBurst(toySpot.x, toySpot.y, 'sparkle', 9);
-          SFX.quest();
-          saveGame();
-          openDialogue('Madu', 'Achei o brinquedo do Noah! Agora vou levar até ele pra gente brincar um pouquinho.', 'madu');
+          spawnBurst(toySpot.x, toySpot.y, 'sparkle', 9); SFX.quest(); saveGame();
+          openDialogue('Madu', 'Achei o brinquedo do Noah! Agora vou levar até ele.', 'madu');
           return;
         }
-        if (it.id === 'mailbox') {
-          if (!firstNineDone()) {
-            openDialogue('Caixa de Correio', 'Complete as outras 9 missões primeiro pra abrir a carta!', 'joao');
-          } else {
-            mailbox.opened = true;
-            completeQuest('q10');
-            startEndingCutscene();
-          }
+        if (it.id.startsWith('pebble_')) {
+          const p = pebbles[it.idx]; p.collected = true; state.pebblesCollected++;
+          spawnBurst(p.x, p.y, 'sparkle', 8); SFX.water();
+          if (state.pebblesCollected >= 3) completeQuest('q12'); else { updateQuestUI(); saveGame(); }
+          openDialogue('Madu', `Peguei uma pedrinha brilhante da cachoeira! (${state.pebblesCollected}/3)`, 'madu');
+          return;
+        }
+        if (it.id.startsWith('berry_')) {
+          const b = berryBushes[it.idx]; b.picked = true; state.berriesCollected++;
+          spawnBurst(b.x, b.y, 'heart', 8); SFX.water();
+          if (state.berriesCollected >= 2) completeQuest('q15'); else { updateQuestUI(); saveGame(); }
+          openDialogue('Madu', `Colhi amoras silvestres pra geleia! (${state.berriesCollected}/2)`, 'madu');
+          return;
+        }
+        if (it.id === 'telescope') {
+          telescopeSpot.used = true; state.telescopeUsed = true;
+          spawnBurst(telescopeSpot.x, telescopeSpot.y - 12, 'sparkle', 10); SFX.heart(); completeQuest('q19');
+          openDialogue('Madu', 'Dá pra ver a praia, a horta e a cachoeira inteirinhas daqui... que vista linda!', 'madu');
           return;
         }
         if (it.id === 'picnic') {
           if (!state.picnicPlaced) {
             state.picnicPlaced = true;
-            spawnBurst(picnic.x + 48, picnic.y + 20, 'sparkle', 10);
-            SFX.water();
-            saveGame();
-            openDialogue('Madu', 'Coloquei a toalha, as frutas e as flores! Agora vou chamar o João (C) aqui perto pra gente acender as lanterninhas.', 'madu');
-          } else if (!state.lanternsLit) {
-            if (dist(joao.x, joao.y, picnic.x + picnic.w / 2, picnic.y + picnic.h / 2) < 140) {
-              tryLightLanternsWithJoao();
-            } else {
-              openDialogue('Madu', 'Só falta pendurar e acender as lanterninhas do pôr do sol! Vou apertar C para chamar o João.', 'madu');
-            }
-          } else if (firstNineDone() && state.quests.q10.done) {
+            spawnBurst(picnic.x + 48, picnic.y + 20, 'sparkle', 10); SFX.water(); completeQuest('q17');
+            openDialogue('Madu', 'Toalha e itens organizados! Agora vou chamar o João (C) para o guarda-sol e as lanternas.', 'madu');
+          } else if (!state.umbrellaLanternsDone) {
+            openDialogue('Madu', 'Está alto/difícil demais fincar o guarda-sol e acender as lanternas sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!', 'madu');
+          } else if (firstNineteenDone() && state.quests.q20.done) {
             startEndingCutscene();
           } else {
-            openDialogue('Toalha de Piquenique', 'Tá tudo tão lindo! Agora só falta ler a carta na caixa de correio.', 'madu');
+            openDialogue('Toalha de Piquenique', 'Tá tudo prontinho! Só falta ler a carta na caixa de correio.', 'madu');
+          }
+          return;
+        }
+        if (it.id === 'mailbox') {
+          if (!firstNineteenDone()) {
+            openDialogue('Caixa de Correio', 'Complete as outras 19 missões primeiro pra abrir a carta!', 'joao');
+          } else {
+            mailbox.opened = true; completeQuest('q20'); startEndingCutscene();
           }
         }
       }
@@ -1617,6 +1885,11 @@
         if (dialogueOpen) { if (k === ' ' || k === 'e' || k === 'enter') closeDialogue(); return; }
         if (!started || cutscene.active) return;
         if (k === 'c') { callJoao(); return; }
+        if (k === 'g') {
+          if (dist(madu.x, madu.y, joao.x, joao.y) <= 78 || holdingHands) triggerCoupleAction();
+          return;
+        }
+        if (k === 'h') { releaseHands(true); return; }
         if (k === 'm') { document.getElementById('quest-panel').classList.toggle('open'); return; }
         if (k === ' ' || k === 'e' || k === 'enter') { interact(getNearest()); return; }
         keys.add(k);
@@ -1637,6 +1910,15 @@
 
       document.getElementById('touch-joao').addEventListener('click', callJoao);
       document.getElementById('btn-call-joao').addEventListener('click', callJoao);
+      btnJoaoAction.addEventListener('click', () => {
+        ensureAudio();
+        if (!started || dialogueOpen || cutscene.active) return;
+        if (dist(madu.x, madu.y, joao.x, joao.y) <= 78 || holdingHands) triggerCoupleAction();
+      });
+      btnReleaseHands.addEventListener('click', () => {
+        ensureAudio();
+        releaseHands(true);
+      });
       document.getElementById('touch-interact').addEventListener('click', () => {
         ensureAudio(); if (dialogueOpen) closeDialogue(); else interact(getNearest());
       });
@@ -1730,25 +2012,46 @@
           madu.moving = !!(ix || iy);
           if (madu.moving) {
             const nx = Math.max(40, Math.min(ZONE_W - 40, madu.x + ix * madu.speed * dt));
-            const ny = Math.max(28, Math.min(currentZone === 0 ? 525 : ZONE_H - 36, madu.y + iy * madu.speed * dt));
+            const ny = Math.max(20, Math.min(ZONE_H - 20, madu.y + iy * madu.speed * dt));
             if (!hitsZoneObstacle(nx, madu.y)) madu.x = nx;
             if (!hitsZoneObstacle(madu.x, ny)) madu.y = ny;
             madu.facing = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'down' : 'up');
             madu.walkTimer += dt * 10;
             stepTimer -= dt;
-            if (stepTimer <= 0) { SFX.step(); stepTimer = 0.24; }
+            if (stepTimer <= 0) { SFX.step(); stepTimer = 0.28; }
 
-            if (madu.y < 52 && madu.x > 440 && madu.x < 600) {
-              if (currentZone === 0) changeZone(1, 520, ZONE_H - 95, 'Subindo para a Trilha do Bosque e Horta...');
-              else if (currentZone === 1) changeZone(2, 520, ZONE_H - 95, 'Chegando ao Mirante do Piquenique...');
-            } else if (madu.y > ZONE_H - 52 && madu.x > 440 && madu.x < 600) {
-              if (currentZone === 1) changeZone(0, 520, 96, 'Voltando para a Praia do Pôr do Sol...');
-              else if (currentZone === 2) changeZone(1, 520, 96, 'Voltando para a Trilha do Bosque...');
+            // Transições verticais entre as 4 zonas
+            if (madu.y < 32 && madu.x > 460 && madu.x < 580 && currentZone < 3) {
+              const labels = ['', 'Subindo para a Horta...', 'Entrando no Bosque da Cachoeira...', 'Chegando ao Mirante...'];
+              changeZone(currentZone + 1, 520, ZONE_H - 72, labels[currentZone + 1]);
+            } else if (madu.y > ZONE_H - 42 && madu.x > 460 && madu.x < 580 && currentZone > 0) {
+              const labels = ['Voltando para a Praia...', 'Voltando para a Horta...', 'Voltando para a Cachoeira...', ''];
+              changeZone(currentZone - 1, 520, 66, labels[currentZone - 1]);
             }
-          } else madu.walkTimer = 0;
-        } else madu.moving = false;
+          }
+        }
 
-        if (joao.mode === 'coming') {
+        if (joao.mode === 'holding' && holdingHands) {
+          const side = madu.facing === 'left' ? -1 : 1;
+          const targetX = Math.max(44, Math.min(ZONE_W - 44, madu.x + side * 32));
+          const targetY = madu.y;
+          const dx = targetX - joao.x;
+          const dy = targetY - joao.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 2) {
+            const stepSpd = Math.max(madu.speed * 1.15, d * 9);
+            joao.x += (dx / d) * Math.min(d, stepSpd * dt);
+            joao.y += (dy / d) * Math.min(d, stepSpd * dt);
+            joao.moving = true;
+            joao.walkTimer = madu.moving ? madu.walkTimer : joao.walkTimer + dt * 10;
+          } else {
+            joao.x = targetX;
+            joao.y = targetY;
+            joao.moving = madu.moving;
+            joao.walkTimer = madu.walkTimer;
+          }
+          joao.facing = madu.facing;
+        } else if (joao.mode === 'coming') {
           const dx = madu.x + 48 - joao.x, dy = madu.y - joao.y;
           const d = Math.hypot(dx, dy);
           if (d < 10) {
@@ -1775,6 +2078,30 @@
         if (noah.wagFast > 0) noah.wagFast = Math.max(0, noah.wagFast - dt);
         if (noah.jump > 0) noah.jump = Math.max(0, noah.jump - dt);
 
+        // Temporizador finito e seguro para as interações carinhosas (evita pulo infinito)
+        const safeDt = Math.min(dt, 0.05);
+        if (loveAnim.active && loveAnim.timer > 0) {
+          loveAnim.timer = Math.max(0, loveAnim.timer - safeDt);
+          if (loveAnim.type === 'play' && loveAnim.timer > 0) {
+            const hop = Math.abs(Math.sin(loveAnim.timer * 14)) * 7;
+            madu.jumpY = hop;
+            joao.jumpY = hop;
+          } else {
+            madu.jumpY = 0;
+            joao.jumpY = 0;
+          }
+          if (loveAnim.timer <= 0) {
+            loveAnim.active = false;
+            loveAnim.type = null;
+            loveAnim.timer = 0;
+            madu.jumpY = 0;
+            joao.jumpY = 0;
+          }
+        } else {
+          madu.jumpY = 0;
+          joao.jumpY = 0;
+        }
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 18 * dt; p.life -= dt;
@@ -1789,9 +2116,18 @@
 
         if (started && !dialogueOpen && !cutscene.active) {
           const near = getNearest();
-          if (near) { hintEl.textContent = near.label; hintEl.classList.add('show'); }
-          else hintEl.classList.remove('show');
-        } else hintEl.classList.remove('show');
+          const nearJoao = dist(madu.x, madu.y, joao.x, joao.y) <= 78;
+          btnJoaoAction.classList.toggle('hidden', !nearJoao);
+          btnReleaseHands.classList.toggle('hidden', !holdingHands);
+          if (near) {
+            hintEl.textContent = near.id === 'joao' ? `${near.label} • G: Carinho` : near.label;
+            hintEl.classList.add('show');
+          } else hintEl.classList.remove('show');
+        } else {
+          btnJoaoAction.classList.add('hidden');
+          btnReleaseHands.classList.add('hidden');
+          hintEl.classList.remove('show');
+        }
       }
 
       function r(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
@@ -1823,120 +2159,139 @@
           r(0, 520 + wv * 0.4, ZONE_W, 10, '#dcf8fc');
           r(470, 0, 100, 250, '#d8b27c');
           r(496, 14, 48, 18, '#ffe08a');
-
-          // Píer
           r(140, 470, 62, 130, '#9c663d');
           for (let py = 480; py < 600; py += 12) r(140, py, 62, 2, '#6e4226');
-
           drawBush(680, 310); drawBush(360, 300);
-
-          // Placa "João ♥ Madu"
-          r(304, 344, 6, 26, '#6e4226');
-          r(262, 316, 90, 30, '#d89e5a');
-          r(266, 320, 82, 22, '#f6cf8d');
-          ctx.fillStyle = '#3b1e16';
-          ctx.font = 'bold 10px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('João ♥ Madu', 307, 334);
-          ctx.textAlign = 'left';
-
-          // Banco com balão de coração
+          r(304, 344, 6, 26, '#6e4226'); r(262, 316, 90, 30, '#d89e5a'); r(266, 320, 82, 22, '#f6cf8d');
+          ctx.fillStyle = '#3b1e16'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('João ♥ Madu', 307, 334); ctx.textAlign = 'left';
+          // Banco
           r(bench.x, bench.y, bench.w, 16, bench.fixed ? '#c2844b' : '#9c6c46');
           r(bench.x, bench.y + 14, bench.w, 10, '#8a5532');
-          if (!bench.fixed) { r(bench.x + 18, bench.y + 4, 18, 4, '#5e341c'); }
+          if (!bench.fixed) r(bench.x + 18, bench.y + 4, 18, 4, '#5e341c');
           const bF = Math.sin(time * 2.5) * 3;
           r(bench.x + 58, bench.y - 42 + bF, 2, 46 - bF, '#fff7ea');
-          ctx.fillStyle = '#e03e52';
-          ctx.beginPath(); ctx.arc(bench.x + 59, bench.y - 48 + bF, 11, 0, Math.PI * 2); ctx.fill();
-
-          if (!planksSpot.found) {
-            r(planksSpot.x - 14, planksSpot.y - 6, 28, 6, '#c2844b');
-            r(planksSpot.x - 12, planksSpot.y, 24, 6, '#a86c3d');
-            if (Math.sin(time * 4) > 0.2) r(planksSpot.x - 2, planksSpot.y - 12, 4, 4, '#fff9d6');
+          ctx.fillStyle = '#e03e52'; ctx.beginPath(); ctx.arc(bench.x + 59, bench.y - 48 + bF, 11, 0, Math.PI * 2); ctx.fill();
+          // Barquinho
+          const by = boat.pushed ? 548 + Math.sin(time * 3) * 2 : boat.y;
+          r(boat.x - 24, by - 8, 48, 16, '#8a5532'); r(boat.x - 18, by - 12, 36, 6, '#e5d4b3');
+          // Fogueira e lenha
+          r(campfire.x - 12, campfire.y - 4, 24, 10, '#5e341c');
+          if (campfire.lit) {
+            r(campfire.x - 6, campfire.y - 16 + Math.sin(time * 12) * 2, 12, 14, '#ff7b3b');
+            r(campfire.x - 3, campfire.y - 12, 6, 8, '#ffe08a');
           }
-
-          shells.forEach((s) => {
-            if (!s.collected) {
-              r(s.x - 6, s.y - 4, 12, 8, s.col);
-              if (Math.sin(time * 4) > 0.2) r(s.x - 1, s.y - 10, 2, 4, '#fff9d6');
-            }
-          });
+          if (!firewoodSpot.found) { r(firewoodSpot.x - 12, firewoodSpot.y - 4, 24, 8, '#6e4226'); r(firewoodSpot.x - 10, firewoodSpot.y - 8, 20, 4, '#8d5834'); }
+          if (!planksSpot.found) { r(planksSpot.x - 14, planksSpot.y - 6, 28, 6, '#c2844b'); r(planksSpot.x - 12, planksSpot.y, 24, 6, '#a86c3d'); }
+          shells.forEach((s) => { if (!s.collected) { r(s.x - 6, s.y - 4, 12, 8, s.col); if (Math.sin(time * 4) > 0.2) r(s.x - 1, s.y - 10, 2, 4, '#fff9d6'); } });
           drawTree(150, 140); drawTree(860, 140);
         } else if (currentZone === 1) {
           r(0, 0, ZONE_W, ZONE_H, '#78b557');
           r(470, 0, 100, ZONE_H, '#d8b27c');
           r(496, 14, 48, 18, '#ffe08a');
+          if (!wateringCanSpot.found) { r(wateringCanSpot.x - 8, wateringCanSpot.y - 6, 16, 12, '#4ea8de'); r(wateringCanSpot.x + 8, wateringCanSpot.y - 4, 6, 4, '#4ea8de'); }
           plots.forEach((p, i) => {
             r(p.x - 2, p.y - 2, p.w + 4, p.h + 4, '#6e4226');
             r(p.x, p.y, p.w, p.h, p.state >= 1 ? '#573620' : '#8c6142');
-            if (p.state === 1) {
-              r(p.x + 12, p.y + 12, 4, 6, '#5ca84f');
-              r(p.x + 22, p.y + 10, 4, 8, '#5ca84f');
-            } else if (p.state === 2) {
-              const sway = Math.round(Math.sin(time * 3 + i) * 1);
-              r(p.x + 10 + sway, p.y + 8, 8, 8, p.col);
-              r(p.x + 22 - sway, p.y + 12, 8, 8, p.col);
-            } else if (p.state === 3) {
-              r(p.x + 14, p.y + 14, 10, 3, '#4f8f46');
-            }
+            if (p.state === 1) { r(p.x + 12, p.y + 12, 4, 6, '#5ca84f'); r(p.x + 22, p.y + 10, 4, 8, '#5ca84f'); }
+            else if (p.state === 2) { const sw = Math.round(Math.sin(time * 3 + i) * 1); r(p.x + 10 + sw, p.y + 8, 8, 8, p.col); r(p.x + 22 - sw, p.y + 12, 8, 8, p.col); }
+            else if (p.state === 3) r(p.x + 14, p.y + 14, 10, 3, '#4f8f46');
           });
-          if (!heavyLog.moved) {
-            r(heavyLog.x, heavyLog.y, heavyLog.w, heavyLog.h, '#6e4226');
-            r(heavyLog.x + 4, heavyLog.y + 4, heavyLog.w - 8, 8, '#8d5834');
-            r(heavyLog.x, heavyLog.y + 2, 8, heavyLog.h - 4, '#b88456');
-          }
-          if (heavyLog.moved && !toySpot.found) {
-            r(toySpot.x - 6, toySpot.y - 6, 12, 12, '#ff4d5a');
-            r(toySpot.x - 2, toySpot.y - 2, 4, 4, '#ffd166');
-          }
-
-          // Árvore alta com frutas do piquenique
+          // Cerca
+          r(fenceSpot.x, fenceSpot.y + (fenceSpot.fixed ? 0 : 6), fenceSpot.w, 8, '#8a5532');
+          r(fenceSpot.x + 8, fenceSpot.y - 4, 8, 20, '#6e4226');
+          r(fenceSpot.x + fenceSpot.w - 16, fenceSpot.y - 4, 8, 20, '#6e4226');
+          if (!heavyLog.moved) { r(heavyLog.x, heavyLog.y, heavyLog.w, heavyLog.h, '#6e4226'); r(heavyLog.x + 4, heavyLog.y + 4, heavyLog.w - 8, 8, '#8d5834'); }
+          if (heavyLog.moved && !toySpot.found) { r(toySpot.x - 6, toySpot.y - 6, 12, 12, '#ff4d5a'); r(toySpot.x - 2, toySpot.y - 2, 4, 4, '#ffd166'); }
           drawTree(fruitTree.x, fruitTree.y);
-          if (!fruitTree.picked) {
-            const bob = Math.sin(time * 4) * 2;
-            r(fruitTree.x - 16, fruitTree.y - 34 + bob, 6, 6, '#ff4d5a');
-            r(fruitTree.x + 10, fruitTree.y - 30 + bob, 6, 6, '#ff4d5a');
-            r(fruitTree.x - 2, fruitTree.y - 44 + bob, 6, 6, '#ffd166');
-          }
+          if (!fruitTree.picked) { const bob = Math.sin(time * 4) * 2; r(fruitTree.x - 16, fruitTree.y - 34 + bob, 6, 6, '#ff4d5a'); r(fruitTree.x + 10, fruitTree.y - 30 + bob, 6, 6, '#ff4d5a'); }
           drawTree(160, 200); drawTree(820, 220); drawTree(150, 440); drawTree(860, 450);
+        } else if (currentZone === 2) {
+          // Zona 2: Bosque Secreto da Cachoeira
+          r(0, 0, ZONE_W, ZONE_H, '#5d9e54');
+          r(470, 0, 100, ZONE_H, '#d8b27c');
+          r(496, 14, 48, 18, '#ffe08a');
+          // Riacho & Cachoeira animada
+          r(0, 310, ZONE_W, 48, '#28a9c4');
+          for (let rx = 0; rx < ZONE_W; rx += 64) r(rx + (time * 36 % 64) - 20, 324, 28, 4, '#ccf7ff');
+          r(485, 110, 70, 206, '#3bc1db');
+          r(496, 110 + (time * 70 % 40), 12, 24, '#e6fcff');
+          r(528, 150 + (time * 80 % 40), 10, 20, '#e6fcff');
+          // Pontezinha
+          r(bridgeSpot.x, bridgeSpot.y, bridgeSpot.w, bridgeSpot.h, bridgeSpot.fixed ? '#a86c3d' : '#7a5233');
+          if (!bridgeSpot.fixed) r(bridgeSpot.x + 24, bridgeSpot.y + 8, 22, 18, '#28a9c4');
+          // Pedrinhas, arbustos de amora, árvore da casinha e cesta pesada
+          pebbles.forEach((p) => { if (!p.collected) r(p.x - 5, p.y - 4, 10, 8, p.col); });
+          berryBushes.forEach((b) => { drawBush(b.x, b.y); if (!b.picked) { r(b.x - 6, b.y - 8, 4, 4, '#5a2e8a'); r(b.x + 4, b.y - 10, 4, 4, '#5a2e8a'); } });
+          drawTree(birdhouseTree.x, birdhouseTree.y);
+          if (birdhouseTree.fixed) r(birdhouseTree.x - 6, birdhouseTree.y - 26, 12, 10, '#f2c17d');
+          if (!heavyBasket.carried) { r(heavyBasket.x - 14, heavyBasket.y - 10, 28, 18, '#a86c3d'); r(heavyBasket.x - 10, heavyBasket.y - 14, 20, 6, '#e85d75'); }
+          drawTree(130, 180); drawTree(890, 190);
         } else {
+          // Zona 3: Mirante do Piquenique
           r(0, 0, ZONE_W, 130, timeModeIndex === 1 ? '#ff9f68' : '#73c2fb');
           r(0, 130, ZONE_W, ZONE_H - 130, '#629c49');
           r(470, 220, 100, ZONE_H - 220, '#d8b27c');
-          for (let ty = 0; ty < picnic.h; ty += 8) {
-            for (let tx = 0; tx < picnic.w; tx += 8) {
-              r(picnic.x + tx, picnic.y + ty, 8, 8, ((tx + ty) / 8) % 2 === 0 ? '#fce8e6' : '#f4b6c2');
-            }
-          }
-          if (state.picnicPlaced) {
-            r(picnic.x + 28, picnic.y + 18, 22, 14, '#a86c3d');
-            r(picnic.x + 32, picnic.y + 14, 14, 6, '#e85d75');
-            r(picnic.x + 60, picnic.y + 22, 8, 8, '#ff85a1');
-          }
-          // Lanterninhas do pôr do sol
-          const lCol = state.lanternsLit ? '#ffe08a' : '#8a6f52';
-          r(lanternSpot.x, lanternSpot.y, 4, 28, '#5e341c');
-          r(lanternSpot.x - 4, lanternSpot.y - 6, 12, 10, lCol);
-          r(lanternSpot.x + 168, lanternSpot.y, 4, 28, '#5e341c');
-          r(lanternSpot.x + 164, lanternSpot.y - 6, 12, 10, lCol);
-          r(mailbox.x - 4, mailbox.y + 10, 6, 20, '#6e4226');
-          r(mailbox.x - 10, mailbox.y, 18, 12, '#d95b5b');
-          drawBush(390, 230); drawBush(650, 230);
-          drawTree(200, 260); drawTree(860, 250);
+          for (let ty = 0; ty < picnic.h; ty += 8) for (let tx = 0; tx < picnic.w; tx += 8) r(picnic.x + tx, picnic.y + ty, 8, 8, ((tx + ty) / 8) % 2 === 0 ? '#fce8e6' : '#f4b6c2');
+          if (state.picnicPlaced) { r(picnic.x + 28, picnic.y + 18, 22, 14, '#a86c3d'); r(picnic.x + 32, picnic.y + 14, 14, 6, '#e85d75'); r(picnic.x + 60, picnic.y + 22, 8, 8, '#ff85a1'); }
+          const lCol = state.umbrellaLanternsDone ? '#ffe08a' : '#8a6f52';
+          r(lanternSpot.x, lanternSpot.y, 4, 28, '#5e341c'); r(lanternSpot.x - 4, lanternSpot.y - 6, 12, 10, lCol);
+          r(lanternSpot.x + 168, lanternSpot.y, 4, 28, '#5e341c'); r(lanternSpot.x + 164, lanternSpot.y - 6, 12, 10, lCol);
+          if (state.umbrellaLanternsDone) { r(picnic.x + 8, picnic.y - 24, 4, 34, '#5e341c'); r(picnic.x - 10, picnic.y - 32, 40, 12, '#df4d64'); }
+          // Telescópio
+          r(telescopeSpot.x - 2, telescopeSpot.y, 4, 20, '#5e341c');
+          r(telescopeSpot.x - 10, telescopeSpot.y - 6, 20, 6, '#cfd8dc');
+          r(mailbox.x - 4, mailbox.y + 10, 6, 20, '#6e4226'); r(mailbox.x - 10, mailbox.y, 18, 12, '#d95b5b');
+          drawBush(390, 230); drawBush(650, 230); drawTree(200, 260); drawTree(860, 250);
         }
 
-        // Personagens
-        if (cutscene.active && currentZone === 2) {
+        if (cutscene.active && currentZone === 3) {
           ctx.drawImage(getJoaoSprite('right', 0), picnic.x + 14, picnic.y - 26, 48, 67);
           ctx.drawImage(getMaduSprite('left', 0), picnic.x + 34, picnic.y - 26, 48, 67);
           ctx.drawImage(getNoahSprite('right', 1), Math.round(noah.x - 22), Math.round(noah.y - 32), 44, 39);
         } else {
+          const isPlayHop = loveAnim.active && loveAnim.timer > 0 && loveAnim.type === 'play';
+          const maduHop = isPlayHop ? madu.jumpY : 0;
+          const joaoHop = isPlayHop ? joao.jumpY : 0;
+          const fxLean = (loveAnim.active && loveAnim.timer > 0 && (loveAnim.type === 'kiss' || loveAnim.type === 'hug'))
+            ? (madu.x <= joao.x ? 5 : -5)
+            : 0;
+
+          if (loveAnim.active && loveAnim.timer > 0 && (loveAnim.type === 'hug' || loveAnim.type === 'hand')) {
+            const ax = (madu.x + joao.x) / 2;
+            const ay = (madu.y + joao.y) / 2 - 20;
+            ctx.fillStyle = loveAnim.type === 'hug' ? 'rgba(255, 160, 175, 0.28)' : 'rgba(255, 224, 138, 0.26)';
+            ctx.beginPath(); ctx.ellipse(ax, ay, 40, 26, 0, 0, Math.PI * 2); ctx.fill();
+          }
+
+          if (holdingHands) {
+            const hx = (madu.x + joao.x) / 2;
+            const hy = (madu.y + joao.y) / 2 - 26;
+            ctx.strokeStyle = 'rgba(255, 245, 223, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(madu.x, madu.y - 26);
+            ctx.lineTo(joao.x, joao.y - 26);
+            ctx.stroke();
+            r(hx - 3, hy - 2, 2, 2, '#f06284');
+            r(hx + 1, hy - 2, 2, 2, '#f06284');
+            r(hx - 4, hy, 8, 2, '#f06284');
+            r(hx - 2, hy + 2, 4, 2, '#f06284');
+          }
+
           const list = [
-            { y: joao.y, draw: () => ctx.drawImage(getJoaoSprite(joao.facing, joao.moving ? (Math.sin(joao.walkTimer) > 0 ? 1 : 2) : 0), Math.round(joao.x - 24), Math.round(joao.y - 60), 48, 67) },
+            { y: joao.y, draw: () => ctx.drawImage(getJoaoSprite(joao.facing, joao.moving ? (Math.sin(joao.walkTimer) > 0 ? 1 : 2) : 0), Math.round(joao.x - 24 - fxLean), Math.round(joao.y - 60 - joaoHop), 48, 67) },
             { y: noah.y, draw: () => ctx.drawImage(getNoahSprite(noah.facing, Math.sin(time * (noah.wagFast > 0 ? 22 : 8)) > 0 ? 1 : 0), Math.round(noah.x - 22), Math.round(noah.y - 32 - (noah.jump > 0 ? Math.abs(Math.sin(noah.jump * Math.PI * 4)) * 12 : 0)), 44, 39) },
-            { y: madu.y, draw: () => ctx.drawImage(getMaduSprite(madu.facing, madu.moving ? (Math.sin(madu.walkTimer) > 0 ? 1 : 2) : 0), Math.round(madu.x - 24), Math.round(madu.y - 60), 48, 67) }
+            { y: madu.y, draw: () => ctx.drawImage(getMaduSprite(madu.facing, madu.moving ? (Math.sin(madu.walkTimer) > 0 ? 1 : 2) : 0), Math.round(madu.x - 24 + fxLean), Math.round(madu.y - 60 - maduHop), 48, 67) }
           ];
           list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
+
+          if (loveAnim.active && loveAnim.timer > 0 && loveAnim.type === 'kiss') {
+            const hx = (madu.x + joao.x) / 2;
+            const hy = Math.min(madu.y, joao.y) - 62 - Math.sin(time * 8) * 3;
+            r(hx - 4, hy - 2, 3, 3, '#f06284'); r(hx + 1, hy - 2, 3, 3, '#f06284');
+            r(hx - 5, hy, 10, 3, '#f06284'); r(hx - 2, hy + 3, 4, 3, '#f06284');
+          }
         }
 
         for (const p of particles) {
@@ -1944,6 +2299,9 @@
           if (p.kind === 'heart') {
             r(p.x - 3, p.y - 2, 2, 2, '#f06284'); r(p.x + 1, p.y - 2, 2, 2, '#f06284');
             r(p.x - 4, p.y, 8, 2, '#f06284'); r(p.x - 2, p.y + 2, 4, 2, '#f06284');
+          } else if (p.kind === 'laugh') {
+            r(p.x - 3, p.y - 1, 2, 4, '#ffd166'); r(p.x + 1, p.y - 1, 2, 4, '#ffd166');
+            r(p.x - 1, p.y - 3, 2, 2, '#ff85a1');
           } else if (p.kind === 'water') r(p.x, p.y, 3, 4, '#6ec5f5');
           else r(p.x, p.y - 2, 3, 5, '#fff4a8');
         }
