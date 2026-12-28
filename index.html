@@ -471,7 +471,7 @@
         <input id="png-input" type="file" accept="image/png" multiple class="hidden" />
         <button id="btn-sound" class="sdv-btn" type="button">🔊 Som</button>
         <button id="btn-quests" class="sdv-btn" type="button">
-          📜 Missões (M)<span id="quest-badge" class="badge">0/20</span>
+          📜 Missões (M)<span id="quest-badge" class="badge">0/25</span>
         </button>
       </div>
     </div>
@@ -480,6 +480,7 @@
     <div id="action-dock">
       <button id="btn-joao-action" class="sdv-btn sdv-btn-rose btn-pulse-love hidden" type="button">💞 Carinho (G)</button>
       <button id="btn-release-hands" class="sdv-btn hidden" type="button">🤝 Soltar mãos (H)</button>
+      <button id="btn-noah-follow" class="sdv-btn sdv-btn-olive hidden" type="button">🐾 Chamar Noah (N)</button>
     </div>
 
     <!-- Minimapa -->
@@ -555,7 +556,7 @@
         <div class="sdv-panel" style="padding:18px;width:100%;">
           <p style="margin:0 0 14px;font-size:13px;font-weight:700;line-height:1.55;color:#5a3420;">
             Explore a praia, a trilha da horta, o novo bosque secreto da cachoeira e o mirante do piquenique com o Noah.
-            São 20 missões cheias de carinho — aperte <strong>C</strong> para chamar o João sempre que precisar de ajuda!
+            São 25 missões cheias de carinho — aperte <strong>C</strong> para chamar o João sempre que precisar de ajuda!
           </p>
           <button id="btn-play" class="sdv-btn sdv-btn-rose" style="padding:10px 30px;font-size:16px;" type="button">Começar</button>
           <p style="margin:10px 0 0;font-size:11px;font-weight:700;color:#854e2e;">
@@ -1027,20 +1028,44 @@
       let lastCoupleActionIdx = -1;
       const loveAnim = { active: false, type: null, timer: 0, dur: 1.85 };
       let holdingHands = false;
+      let noahFollowing = false;
       const btnJoaoAction = document.getElementById('btn-joao-action');
       const btnReleaseHands = document.getElementById('btn-release-hands');
+      const btnNoahFollow = document.getElementById('btn-noah-follow');
 
-      function releaseHands(showMsg = true) {
-        if (!holdingHands) return;
-        holdingHands = false;
-        joao.mode = 'returning';
-        joao.homeX = Math.max(60, Math.min(ZONE_W - 60, madu.x + 76));
-        joao.homeY = Math.max(60, Math.min(currentZone === 0 ? 515 : ZONE_H - 60, madu.y + 8));
-        btnReleaseHands.classList.add('hidden');
-        if (showMsg) {
-          SFX.call();
-          showToast('🤝 Vocês soltaram as mãos.');
+      function toggleNoahFollow() {
+        if (noahFollowing) return;
+        noahFollowing = true;
+        noah.mode = 'following';
+        noah.wagFast = 3.0;
+        noah.jump = 0.5;
+        spawnBurst(noah.x, noah.y - 16, 'heart', 6);
+        SFX.heart();
+        showToast('🐾 Noah está te seguindo nas missões dele!');
+      }
+
+      function allNoahQuestsDone() {
+        return state.quests.q7.done && state.quests.q13.done && state.quests.q19.done && state.quests.q23.done;
+      }
+
+      function checkNoahRelease() {
+        if (noahFollowing && allNoahQuestsDone()) {
+          noahFollowing = false;
+          noah.mode = 'idle';
+          showToast('🐾 Noah completou todas as missões dele e descansou!');
         }
+      }
+
+      function updateNoahFollowBtn() {
+        btnNoahFollow.textContent = '🐾 Chamar Noah (N)';
+      }
+
+      function sendNoahTo(tx, ty, callback) {
+        noah.mode = 'acting';
+        noah.targetX = tx;
+        noah.targetY = ty;
+        noah.actCallback = callback;
+        noah.wagFast = 3.5;
       }
 
       function triggerCoupleAction() {
@@ -1073,7 +1098,19 @@
         SFX.heart();
         showToast(act.toast);
         completeQuest('q1');
-        openDialogue('João', act.id === 'hand' ? act.text : `${act.text} (${getTip()})`, 'joao');
+        openDialogue('João', act.text, 'joao');
+      }
+
+      function releaseHands(showMsg = true) {
+        if (!holdingHands) return;
+        holdingHands = false;
+        joao.mode = 'idle';
+        joao.homeX = joao.x;
+        joao.homeY = joao.y;
+        btnReleaseHands.classList.add('hidden');
+        if (showMsg) {
+          showToast('🤝 Vocês soltaram as mãos');
+        }
       }
 
       const cutscene = { active: false, timer: 0 };
@@ -1100,6 +1137,11 @@
         picnicPlaced: false,
         umbrellaLanternsDone: false,
         telescopeUsed: false,
+        noahBoneFound: false,
+        noahTagDone: false,
+        noahDrankWater: false,
+        noahTreatGiven: false,
+        familyPhotoTaken: false,
         quests: {
           q1:  { title: '1. Falar com o João', desc: 'Converse com o João na Praia (ou aperte C).', done: false },
           q2:  { title: '2. Fazer carinho no Noah', desc: 'Encontre nosso filho perto da água e dê carinho.', done: false },
@@ -1107,20 +1149,25 @@
           q4:  { title: '4. [João] Consertar o banco', desc: 'Pegue as tábuas e chame o João (C) perto do banco quebrado.', done: false },
           q5:  { title: '5. [João] Empurrar o barquinho', desc: 'Chame o João (C) perto do barco encalhado no píer.', done: false },
           q6:  { title: '6. [João] Acender a fogueira', desc: 'Pegue a lenha seca e chame o João (C) perto da fogueira.', done: false },
-          q7:  { title: '7. Achar o regador', desc: 'Na Zona 2, encontre o regador perto da entrada da horta.', done: false },
-          q8:  { title: '8. Horta de flores (0/4)', desc: 'Na Zona 2, regue e colha as 4 flores dos canteiros.', done: false },
-          q9:  { title: '9. [João] Frutas na árvore alta', desc: 'Na Zona 2, chame o João (C) perto da árvore alta.', done: false },
-          q10: { title: '10. [João] Consertar a cerca', desc: 'Na Zona 2, chame o João (C) perto da cerca caída da horta.', done: false },
-          q11: { title: '11. [João] Tronco e brinquedo', desc: 'Na Zona 2, chame o João (C) no tronco e pegue o brinquedo do Noah.', done: false },
-          q12: { title: '12. Pedrinhas da cachoeira (0/3)', desc: 'Na Zona 3, ache 3 pedrinhas brilhantes na margem.', done: false },
-          q13: { title: '13. [João] Pontezinha quebrada', desc: 'Na Zona 3, chame o João (C) perto da ponte da cachoeira.', done: false },
-          q14: { title: '14. [João] Casinha de passarinho', desc: 'Na Zona 3, chame o João (C) perto da árvore alta da cachoeira.', done: false },
-          q15: { title: '15. Colher amoras (0/2)', desc: 'Na Zona 3, colha amoras silvestres para a geleia.', done: false },
-          q16: { title: '16. [João] Cesta pesada', desc: 'Na Zona 3, chame o João (C) para levar a cesta até o Mirante.', done: false },
-          q17: { title: '17. Montar o piquenique', desc: 'Na Zona 4 (Mirante), organize a toalha e os itens.', done: false },
-          q18: { title: '18. [João] Guarda-sol e lanternas', desc: 'Na Zona 4, chame o João (C) para fincar o guarda-sol e acender as luzes.', done: false },
-          q19: { title: '19. Ajustar o telescópio', desc: 'Na Zona 4, olhe a vista do mar no telescópio.', done: false },
-          q20: { title: '20. Ler a carta no mirante', desc: 'Complete tudo e abra a caixa de correio para o final!', done: false }
+          q7:  { title: '7. [Noah] Osso na areia', desc: 'Na Praia, encontre o montinho que o Noah está farejando.', done: false },
+          q8:  { title: '8. Achar o regador', desc: 'Na Zona 2, encontre o regador perto da entrada da horta.', done: false },
+          q9:  { title: '9. Horta de flores (0/4)', desc: 'Na Zona 2, regue e colha as 4 flores dos canteiros.', done: false },
+          q10: { title: '10. [João] Frutas na árvore alta', desc: 'Na Zona 2, chame o João (C) perto da árvore alta.', done: false },
+          q11: { title: '11. [João] Consertar a cerca', desc: 'Na Zona 2, chame o João (C) perto da cerca caída da horta.', done: false },
+          q12: { title: '12. [João] Tronco e brinquedo', desc: 'Na Zona 2, chame o João (C) no tronco e pegue o brinquedo do Noah.', done: false },
+          q13: { title: '13. [Noah] Pega-pega na horta', desc: 'Na Zona 2, brinque com o Noah no cantinho de pega-pega.', done: false },
+          q14: { title: '14. Pedrinhas da cachoeira (0/3)', desc: 'Na Zona 3, ache 3 pedrinhas brilhantes na margem.', done: false },
+          q15: { title: '15. [João] Pontezinha quebrada', desc: 'Na Zona 3, chame o João (C) perto da ponte da cachoeira.', done: false },
+          q16: { title: '16. [João] Casinha de passarinho', desc: 'Na Zona 3, chame o João (C) perto da árvore alta da cachoeira.', done: false },
+          q17: { title: '17. Colher amoras (0/2)', desc: 'Na Zona 3, colha amoras silvestres para a geleia.', done: false },
+          q18: { title: '18. [João] Cesta pesada', desc: 'Na Zona 3, chame o João (C) para levar a cesta até o Mirante.', done: false },
+          q19: { title: '19. [Noah] Água na cachoeira', desc: 'Na Zona 3, leve o Noah até a tigelinha perto da água.', done: false },
+          q20: { title: '20. Montar o piquenique', desc: 'Na Zona 4 (Mirante), organize a toalha e os itens.', done: false },
+          q21: { title: '21. [João] Guarda-sol e lanternas', desc: 'Na Zona 4, chame o João (C) para fincar o guarda-sol e acender as luzes.', done: false },
+          q22: { title: '22. Ajustar o telescópio', desc: 'Na Zona 4, olhe a vista do mar no telescópio.', done: false },
+          q23: { title: '23. [Noah] Biscoito no mirante', desc: 'Na Zona 4, dê um biscoitinho especial para o Noah.', done: false },
+          q24: { title: '24. [Nós 3] Foto em família', desc: 'Na Zona 4, chame o João (C) perto do tripé da câmera para a foto dos três!', done: false },
+          q25: { title: '25. Ler a carta no mirante', desc: 'Complete tudo e abra a caixa de correio para o final!', done: false }
         }
       };
 
@@ -1129,13 +1176,14 @@
         { x: 250, y: 420, col: '#c8a2f8', name: 'Concha Roxa', collected: false },
         { x: 430, y: 485, col: '#f79ab4', name: 'Concha Rosa', collected: false },
         { x: 760, y: 445, col: '#ffd98a', name: 'Concha Dourada', collected: false },
-        { x: 171, y: 516, col: '#9bf6ff', name: 'Concha do Píer', collected: false }
+        { x: 171, y: 488, col: '#9bf6ff', name: 'Concha do Píer', collected: false }
       ];
       const planksSpot = { x: 845, y: 318, found: false };
       const bench = { x: 616, y: 336, w: 66, h: 26, fixed: false };
       const boat = { x: 222, y: 492, pushed: false };
       const firewoodSpot = { x: 890, y: 430, found: false };
       const campfire = { x: 760, y: 356, lit: false };
+      const noahBoneSpot = { x: 520, y: 470, found: false };
 
       // Zona 1: Trilha do Bosque e Horta
       const wateringCanSpot = { x: 312, y: 540, found: false };
@@ -1149,6 +1197,7 @@
       const fenceSpot = { x: 380, y: 384, w: 72, h: 16, fixed: false };
       const heavyLog = { x: 690, y: 286, w: 64, h: 26, moved: false };
       const toySpot = { x: 775, y: 235, found: false };
+      const noahTagSpot = { x: 620, y: 430, done: false };
 
       // Zona 2: Bosque Secreto da Cachoeira
       const pebbles = [
@@ -1163,12 +1212,15 @@
         { x: 830, y: 335, picked: false }
       ];
       const heavyBasket = { x: 640, y: 495, carried: false };
+      const noahWaterSpot = { x: 410, y: 380, done: false };
 
       // Zona 3: Mirante do Piquenique
       const mailbox = { x: 665, y: 295, opened: false };
       const picnic = { x: 472, y: 270, w: 96, h: 64 };
       const lanternSpot = { x: 432, y: 248 };
       const telescopeSpot = { x: 356, y: 252, used: false };
+      const noahTreatSpot = { x: 585, y: 342, done: false };
+      const photoSpot = { x: 520, y: 382, done: false };
 
       function saveGame() {
         try {
@@ -1195,7 +1247,12 @@
               basketCarried: state.basketCarried,
               picnicPlaced: state.picnicPlaced,
               umbrellaLanternsDone: state.umbrellaLanternsDone,
-              telescopeUsed: state.telescopeUsed
+              telescopeUsed: state.telescopeUsed,
+              noahBoneFound: state.noahBoneFound,
+              noahTagDone: state.noahTagDone,
+              noahDrankWater: state.noahDrankWater,
+              noahTreatGiven: state.noahTreatGiven,
+              familyPhotoTaken: state.familyPhotoTaken
             },
             endingUnlocked,
             done: Object.fromEntries(Object.entries(state.quests).map(([k, v]) => [k, v.done])),
@@ -1268,25 +1325,25 @@
         saveGame();
       }
 
-      function firstNineteenDone() {
-        for (let i = 1; i <= 19; i++) {
+      function firstTwentyFourDone() {
+        for (let i = 1; i <= 24; i++) {
           if (!state.quests[`q${i}`].done) return false;
         }
         return true;
       }
 
       function updateQuestUI() {
-        const keys = Array.from({ length: 20 }, (_, i) => `q${i + 1}`);
+        const keys = Array.from({ length: 25 }, (_, i) => `q${i + 1}`);
         state.quests.q3.title = `3. Coletar conchas (${state.shellsCollected}/4)`;
-        state.quests.q8.title = `8. Horta de flores (${state.flowersHarvested}/4)`;
-        state.quests.q12.title = `12. Pedrinhas da cachoeira (${state.pebblesCollected}/3)`;
-        state.quests.q15.title = `15. Colher amoras (${state.berriesCollected}/2)`;
+        state.quests.q9.title = `9. Horta de flores (${state.flowersHarvested}/4)`;
+        state.quests.q14.title = `14. Pedrinhas da cachoeira (${state.pebblesCollected}/3)`;
+        state.quests.q17.title = `17. Colher amoras (${state.berriesCollected}/2)`;
         const doneCount = keys.filter((k) => state.quests[k].done).length;
-        document.getElementById('quest-badge').textContent = `${doneCount}/20`;
-        document.getElementById('quest-bar').style.width = `${(doneCount / 20) * 100}%`;
+        document.getElementById('quest-badge').textContent = `${doneCount}/25`;
+        document.getElementById('quest-bar').style.width = `${(doneCount / 25) * 100}%`;
         document.getElementById('quest-list').innerHTML = keys.map((k) => {
           const q = state.quests[k];
-          const locked = k === 'q20' && !firstNineteenDone() && !q.done;
+          const locked = k === 'q25' && !firstTwentyFourDone() && !q.done;
           return `<div class="quest-item ${q.done ? 'done' : (locked ? 'locked' : '')}">
             <div>${q.done ? '✅' : (locked ? '🔒' : '❗')} ${q.title}</div>
             <div class="quest-desc">${q.desc}</div>
@@ -1312,7 +1369,7 @@
       // ============================================================
       const madu = { x: 470, y: 405, speed: 122, facing: 'down', walkTimer: 0, moving: false, jumpY: 0 };
       const joao = { x: 565, y: 392, homeX: 565, homeY: 392, mode: 'idle', facing: 'down', walkTimer: 0, moving: false, nearTimer: 0, jumpY: 0 };
-      const noah = { x: 650, y: 438, facing: 'left', wagFast: 0, jump: 0 };
+      const noah = { x: 650, y: 438, facing: 'left', wagFast: 0, jump: 0, mode: 'idle', targetX: 0, targetY: 0, actCallback: null };
 
       const particles = [];
       function spawnBurst(x, y, kind = 'heart', count = 8) {
@@ -1400,19 +1457,19 @@
       function checkJoaoHelpNear() {
         // Zona 0: Banco, Barco e Fogueira
         if (currentZone === 0) {
-          if (state.planksFound && !bench.fixed && dist(madu.x, madu.y, bench.x + bench.w / 2, bench.y + 12) < 125) {
+          if (state.planksFound && !bench.fixed && dist(madu.x, madu.y, bench.x + bench.w / 2, bench.y + 12) < 165) {
             bench.fixed = true; state.benchFixed = true;
             spawnBurst(bench.x + 33, bench.y, 'sparkle', 10); SFX.quest(); completeQuest('q4');
             openDialogue('João', 'Banco consertado, amor! Você segurou as tábuas e eu martelei certinho. ❤️', 'joao');
             return true;
           }
-          if (!boat.pushed && dist(madu.x, madu.y, boat.x, boat.y) < 125) {
+          if (!boat.pushed && dist(madu.x, madu.y, boat.x, boat.y) < 165) {
             boat.pushed = true; state.boatPushed = true;
             spawnBurst(boat.x, boat.y, 'water', 12); SFX.quest(); completeQuest('q5');
             openDialogue('João', 'Um, dois e... foi! O barquinho tá flutuando na água rasa de novo!', 'joao');
             return true;
           }
-          if (state.firewoodFound && !campfire.lit && dist(madu.x, madu.y, campfire.x, campfire.y) < 125) {
+          if (state.firewoodFound && !campfire.lit && dist(madu.x, madu.y, campfire.x, campfire.y) < 165) {
             campfire.lit = true; state.campfireLit = true;
             spawnBurst(campfire.x, campfire.y, 'sparkle', 12); SFX.quest(); completeQuest('q6');
             openDialogue('João', 'Fogueira quentinha e acesa! Só não esquece de mim quando o vento esfriar. ❤️', 'joao');
@@ -1421,19 +1478,19 @@
         }
         // Zona 1: Árvore alta, Cerca e Tronco
         if (currentZone === 1) {
-          if (!fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 125) {
+          if (!fruitTree.picked && dist(madu.x, madu.y, fruitTree.x, fruitTree.y) < 165) {
             fruitTree.picked = true; state.hasFruit = true;
-            spawnBurst(fruitTree.x, fruitTree.y - 36, 'heart', 10); SFX.quest(); completeQuest('q9');
+            spawnBurst(fruitTree.x, fruitTree.y - 36, 'heart', 10); SFX.quest(); completeQuest('q10');
             openDialogue('João', 'Peguei as frutas mais doces do galho alto pro nosso piquenique, meu bem!', 'joao');
             return true;
           }
-          if (!fenceSpot.fixed && dist(madu.x, madu.y, fenceSpot.x + 36, fenceSpot.y + 8) < 125) {
+          if (!fenceSpot.fixed && dist(madu.x, madu.y, fenceSpot.x + 36, fenceSpot.y + 8) < 165) {
             fenceSpot.fixed = true; state.fenceFixed = true;
-            spawnBurst(fenceSpot.x + 36, fenceSpot.y, 'sparkle', 10); SFX.quest(); completeQuest('q10');
+            spawnBurst(fenceSpot.x + 36, fenceSpot.y, 'sparkle', 10); SFX.quest(); completeQuest('q11');
             openDialogue('João', 'Prontinho! Cerca da horta levantada e firme de novo.', 'joao');
             return true;
           }
-          if (!heavyLog.moved && dist(madu.x, madu.y, heavyLog.x + 32, heavyLog.y + 12) < 130) {
+          if (!heavyLog.moved && dist(madu.x, madu.y, heavyLog.x + 32, heavyLog.y + 12) < 170) {
             heavyLog.moved = true; state.logMoved = true;
             spawnBurst(heavyLog.x + 32, heavyLog.y, 'sparkle', 12); SFX.quest();
             openDialogue('João', 'Foi! Agora a caixa com o brinquedo do Noah tá livre ali atrás.', 'joao');
@@ -1442,30 +1499,37 @@
         }
         // Zona 2: Pontezinha, Casinha de passarinho e Cesta pesada
         if (currentZone === 2) {
-          if (!bridgeSpot.fixed && dist(madu.x, madu.y, bridgeSpot.x + 37, bridgeSpot.y + 18) < 130) {
+          if (!bridgeSpot.fixed && dist(madu.x, madu.y, bridgeSpot.x + 37, bridgeSpot.y + 18) < 170) {
             bridgeSpot.fixed = true; state.bridgeFixed = true;
-            spawnBurst(bridgeSpot.x + 37, bridgeSpot.y, 'sparkle', 12); SFX.quest(); completeQuest('q13');
+            spawnBurst(bridgeSpot.x + 37, bridgeSpot.y, 'sparkle', 12); SFX.quest(); completeQuest('q15');
             openDialogue('João', 'Pontezinha da cachoeira reforçada! Agora tá seguro passar.', 'joao');
             return true;
           }
-          if (!birdhouseTree.fixed && dist(madu.x, madu.y, birdhouseTree.x, birdhouseTree.y) < 125) {
+          if (!birdhouseTree.fixed && dist(madu.x, madu.y, birdhouseTree.x, birdhouseTree.y) < 165) {
             birdhouseTree.fixed = true; state.birdhouseFixed = true;
-            spawnBurst(birdhouseTree.x, birdhouseTree.y - 26, 'heart', 10); SFX.quest(); completeQuest('q14');
+            spawnBurst(birdhouseTree.x, birdhouseTree.y - 26, 'heart', 10); SFX.quest(); completeQuest('q16');
             openDialogue('João', 'Coloquei a casinha de passarinho de volta no galho alto. Que fofura!', 'joao');
             return true;
           }
-          if (!heavyBasket.carried && dist(madu.x, madu.y, heavyBasket.x, heavyBasket.y) < 130) {
+          if (!heavyBasket.carried && dist(madu.x, madu.y, heavyBasket.x, heavyBasket.y) < 170) {
             heavyBasket.carried = true; state.basketCarried = true;
-            spawnBurst(heavyBasket.x, heavyBasket.y, 'sparkle', 12); SFX.quest(); completeQuest('q16');
+            spawnBurst(heavyBasket.x, heavyBasket.y, 'sparkle', 12); SFX.quest(); completeQuest('q18');
             openDialogue('João', 'Eu carrego a cesta grande até o Mirante pra você, amor!', 'joao');
             return true;
           }
         }
-        // Zona 3: Guarda-sol e lanternas
-        if (currentZone === 3 && state.picnicPlaced && !state.umbrellaLanternsDone && dist(madu.x, madu.y, picnic.x + 48, picnic.y + 32) < 145) {
+        // Zona 3: Guarda-sol, lanternas e Foto em Família (Nós 3)
+        if (currentZone === 3 && state.picnicPlaced && !state.umbrellaLanternsDone && dist(madu.x, madu.y, picnic.x + 48, picnic.y + 32) < 180) {
           state.umbrellaLanternsDone = true;
-          spawnBurst(picnic.x + 48, picnic.y - 12, 'heart', 14); SFX.quest(); completeQuest('q18');
+          spawnBurst(picnic.x + 48, picnic.y - 12, 'heart', 14); SFX.quest(); completeQuest('q21');
           openDialogue('João', 'Guarda-sol fincado e lanterninhas acesas! O Mirante tá mágico, meu bem. ❤️', 'joao');
+          return true;
+        }
+        if (currentZone === 3 && !photoSpot.done && dist(madu.x, madu.y, photoSpot.x, photoSpot.y) < 175) {
+          photoSpot.done = true; state.familyPhotoTaken = true;
+          noah.x = photoSpot.x; noah.y = photoSpot.y - 16; noah.wagFast = 4.0; noah.jump = 0.8;
+          spawnBurst(photoSpot.x, photoSpot.y - 26, 'heart', 18); SFX.ending(); completeQuest('q24');
+          openDialogue('João', 'Xis!! Nós três juntinhos... essa vai virar minha foto favorita da vida! 📸❤️', 'joao');
           return true;
         }
         return false;
@@ -1476,6 +1540,16 @@
         if (!started || dialogueOpen || cutscene.active) return;
         if (holdingHands) releaseHands(false);
         SFX.call();
+        // Se já estiver perto da Madu, executa a ajuda na hora!
+        if (dist(madu.x, madu.y, joao.x, joao.y) < 90) {
+          joao.mode = 'near';
+          joao.nearTimer = 4.5;
+          completeQuest('q1');
+          if (!checkJoaoHelpNear()) {
+            openDialogue('João', LOVE_LINES[loveLineIdx++ % LOVE_LINES.length], 'joao');
+          }
+          return;
+        }
         joao.mode = 'coming';
         joao.nearTimer = 4.5;
         showToast('📣 João está indo até você!');
@@ -1488,9 +1562,18 @@
 
       function getInteractables() {
         const list = [
-          { id: 'joao', label: 'Conversar com João ❤️', x: joao.x, y: joao.y, r: 52 },
-          { id: 'noah', label: state.hasToy && !state.toyDelivered ? 'Brincar com o Noah 🎾' : 'Carinho no Noah 🐾', x: noah.x, y: noah.y, r: 50 }
+          { id: 'joao', label: 'Conversar com João ❤️', x: joao.x, y: joao.y, r: 52 }
         ];
+        // Quando o Noah está seguindo, não mostra interação com ele para não poluir/cobrir outros itens
+        if (!noahFollowing || (state.hasToy && !state.toyDelivered)) {
+          list.push({
+            id: 'noah',
+            label: state.hasToy && !state.toyDelivered ? 'Brincar com o Noah 🎾' : 'Carinho no Noah 🐾',
+            x: noah.x,
+            y: noah.y,
+            r: 50
+          });
+        }
         if (currentZone === 0) {
           shells.forEach((s, i) => {
             if (!s.collected) list.push({ id: `shell_${i}`, idx: i, label: `Pegar ${s.name} 🐚`, x: s.x, y: s.y, r: 40 });
@@ -1500,6 +1583,7 @@
           if (!boat.pushed) list.push({ id: 'boat', label: 'Empurrar barquinho (chame João) ⛵', x: boat.x, y: boat.y, r: 58 });
           if (!firewoodSpot.found) list.push({ id: 'firewood', label: 'Pegar lenha seca 🪵', x: firewoodSpot.x, y: firewoodSpot.y, r: 44 });
           if (!campfire.lit) list.push({ id: 'campfire', label: state.firewoodFound ? 'Acender fogueira (chame João) 🔥' : 'Fogueira apagada 🔥', x: campfire.x, y: campfire.y, r: 52 });
+          if (!noahBoneSpot.found) list.push({ id: 'noah_bone', label: 'Cavar com o Noah 🦴', x: noahBoneSpot.x, y: noahBoneSpot.y, r: 48 });
         } else if (currentZone === 1) {
           if (!wateringCanSpot.found) list.push({ id: 'can', label: 'Pegar regador 🚿', x: wateringCanSpot.x, y: wateringCanSpot.y, r: 46 });
           plots.forEach((p, i) => {
@@ -1513,6 +1597,7 @@
           if (!fenceSpot.fixed) list.push({ id: 'fence', label: 'Cerca caída (chame João) 🪵', x: fenceSpot.x + 36, y: fenceSpot.y + 8, r: 56 });
           if (!heavyLog.moved) list.push({ id: 'heavy_log', label: 'Tronco pesado (chame João) 🪵', x: heavyLog.x + 32, y: heavyLog.y + 12, r: 62 });
           if (heavyLog.moved && !toySpot.found) list.push({ id: 'toy', label: 'Pegar brinquedo do Noah 🎾', x: toySpot.x, y: toySpot.y, r: 48 });
+          if (!noahTagSpot.done) list.push({ id: 'noah_tag', label: 'Pega-pega com o Noah 🐾', x: noahTagSpot.x, y: noahTagSpot.y, r: 52 });
         } else if (currentZone === 2) {
           pebbles.forEach((p, i) => {
             if (!p.collected) list.push({ id: `pebble_${i}`, idx: i, label: 'Pegar pedrinha brilhante ✨', x: p.x, y: p.y, r: 40 });
@@ -1523,14 +1608,17 @@
             if (!b.picked) list.push({ id: `berry_${i}`, idx: i, label: 'Colher amoras 🫐', x: b.x, y: b.y, r: 44 });
           });
           if (!heavyBasket.carried) list.push({ id: 'basket', label: 'Cesta pesada (chame João) 🧺', x: heavyBasket.x, y: heavyBasket.y, r: 58 });
+          if (!noahWaterSpot.done) list.push({ id: 'noah_water', label: 'Dar água pro Noah 💧', x: noahWaterSpot.x, y: noahWaterSpot.y, r: 50 });
         } else {
-          list.push({ id: 'mailbox', label: firstNineteenDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x, y: mailbox.y, r: 52 });
+          list.push({ id: 'mailbox', label: firstTwentyFourDone() ? 'Ler carta secreta! 💌' : 'Caixa de correio 💌', x: mailbox.x, y: mailbox.y, r: 52 });
           list.push({
             id: 'picnic',
             label: !state.picnicPlaced ? 'Montar toalha de piquenique ☕' : (!state.umbrellaLanternsDone ? 'Guarda-sol e lanternas (chame João) 🏮' : 'Toalha de piquenique ☕'),
             x: picnic.x + 48, y: picnic.y + 32, r: 66
           });
           if (!telescopeSpot.used) list.push({ id: 'telescope', label: 'Olhar no telescópio 🔭', x: telescopeSpot.x, y: telescopeSpot.y, r: 50 });
+          if (!noahTreatSpot.done) list.push({ id: 'noah_treat', label: 'Dar biscoito pro Noah 🍪', x: noahTreatSpot.x, y: noahTreatSpot.y, r: 48 });
+          if (!photoSpot.done) list.push({ id: 'family_photo', label: 'Foto nós 3 (chame João) 📸', x: photoSpot.x, y: photoSpot.y, r: 58 });
         }
         return list;
       }
@@ -1554,12 +1642,93 @@
           noah.wagFast = 3.8; noah.jump = 0.7;
           spawnBurst(noah.x, noah.y - 16, 'heart', 10); SFX.heart();
           if (state.hasToy && !state.toyDelivered) {
-            state.toyDelivered = true; completeQuest('q11');
+            state.toyDelivered = true; completeQuest('q12');
             openDialogue('Noah', 'Au au! Nosso filho pegou a bolinha todo animado! 🎾❤️', 'noah');
             return;
           }
           completeQuest('q2');
           openDialogue('Noah', 'Au au! Nosso filho abanou o rabo todo feliz com o seu carinho!', 'noah');
+          return;
+        }
+        if (it.id === 'noah_bone') {
+          if (!noahFollowing) {
+            openDialogue('Madu', 'O Noah precisa estar me seguindo pra farejar e cavar aqui! Aperte N ou "Chamar Noah" perto dele.', 'madu');
+            return;
+          }
+          sendNoahTo(noahBoneSpot.x, noahBoneSpot.y, () => {
+            noahBoneSpot.found = true; state.noahBoneFound = true;
+            noah.wagFast = 3.5; noah.jump = 0.7;
+            spawnBurst(noahBoneSpot.x, noahBoneSpot.y, 'heart', 10); SFX.heart(); completeQuest('q7');
+            checkNoahRelease();
+            openDialogue('Noah', 'Au au! Eu farejei e cavei um osso dourado enterrado na areia! 🦴', 'noah');
+          });
+          return;
+        }
+        if (it.id === 'noah_tag') {
+          if (!noahFollowing) {
+            openDialogue('Madu', 'Preciso chamar o Noah pra me seguir (N) pra gente brincar de pega-pega aqui!', 'madu');
+            return;
+          }
+          sendNoahTo(noahTagSpot.x, noahTagSpot.y, () => {
+            noahTagSpot.done = true; state.noahTagDone = true;
+            noah.wagFast = 4.0; noah.jump = 0.8;
+            spawnBurst(noahTagSpot.x, noahTagSpot.y, 'sparkle', 10); SFX.heart(); completeQuest('q13');
+            checkNoahRelease();
+            openDialogue('Noah', 'Au au! Que pega-pega divertido na horta! 🐾', 'noah');
+          });
+          return;
+        }
+        if (it.id === 'noah_water') {
+          if (!noahFollowing) {
+            openDialogue('Madu', 'Vou chamar o Noah (N) pra ele vir beber essa água fresquinha!', 'madu');
+            return;
+          }
+          sendNoahTo(noahWaterSpot.x, noahWaterSpot.y, () => {
+            noahWaterSpot.done = true; state.noahDrankWater = true;
+            noah.wagFast = 3.5;
+            spawnBurst(noahWaterSpot.x, noahWaterSpot.y, 'water', 10); SFX.water(); completeQuest('q19');
+            checkNoahRelease();
+            openDialogue('Noah', 'Slurp, slurp! Água fresquinha da cachoeira! 💧', 'noah');
+          });
+          return;
+        }
+        if (it.id === 'noah_treat') {
+          if (!noahFollowing) {
+            openDialogue('Madu', 'Vou chamar o Noah (N) pra ele vir pegar o biscoitinho dele no mirante!', 'madu');
+            return;
+          }
+          sendNoahTo(noahTreatSpot.x, noahTreatSpot.y, () => {
+            noahTreatSpot.done = true; state.noahTreatGiven = true;
+            noah.wagFast = 4.0; noah.jump = 0.8;
+            spawnBurst(noahTreatSpot.x, noahTreatSpot.y, 'heart', 10); SFX.heart(); completeQuest('q23');
+            checkNoahRelease();
+            openDialogue('Noah', 'Au au! Meu biscoitinho favorito no mirante! 🍪❤️', 'noah');
+          });
+          return;
+        }
+        if (it.id === 'noah_tag') {
+          noahTagSpot.done = true; state.noahTagDone = true;
+          noah.wagFast = 4.0; noah.jump = 0.8;
+          spawnBurst(noahTagSpot.x, noahTagSpot.y, 'sparkle', 10); SFX.heart(); completeQuest('q13');
+          openDialogue('Noah', 'Au au! Que pega-pega divertido na horta! 🐾', 'noah');
+          return;
+        }
+        if (it.id === 'noah_water') {
+          noahWaterSpot.done = true; state.noahDrankWater = true;
+          noah.wagFast = 3.5;
+          spawnBurst(noahWaterSpot.x, noahWaterSpot.y, 'water', 10); SFX.water(); completeQuest('q19');
+          openDialogue('Noah', 'Slurp, slurp! Água fresquinha da cachoeira pro nosso filho! 💧', 'noah');
+          return;
+        }
+        if (it.id === 'noah_treat') {
+          noahTreatSpot.done = true; state.noahTreatGiven = true;
+          noah.wagFast = 4.0; noah.jump = 0.8;
+          spawnBurst(noahTreatSpot.x, noahTreatSpot.y, 'heart', 10); SFX.heart(); completeQuest('q23');
+          openDialogue('Noah', 'Au au! Biscoitinho favorito no mirante! 🍪❤️', 'noah');
+          return;
+        }
+        if (it.id === 'family_photo') {
+          openDialogue('Madu', 'Chama o João (C) perto da câmera pra gente tirar uma foto bem linda nós três juntos!', 'madu');
           return;
         }
         if (it.id.startsWith('shell_')) {
@@ -1598,7 +1767,7 @@
         }
         if (it.id === 'can') {
           wateringCanSpot.found = true; state.hasWateringCan = true;
-          spawnBurst(wateringCanSpot.x, wateringCanSpot.y, 'water', 9); SFX.water(); completeQuest('q7');
+          spawnBurst(wateringCanSpot.x, wateringCanSpot.y, 'water', 9); SFX.water(); completeQuest('q8');
           openDialogue('Madu', 'Achei o regador! Agora dá pra regar e colher as 4 flores da horta.', 'madu');
           return;
         }
@@ -1611,7 +1780,7 @@
           } else if (p.state === 2) {
             p.state = 3; state.flowersHarvested++;
             spawnBurst(p.x + 20, p.y + 16, 'heart', 8); SFX.heart();
-            if (state.flowersHarvested >= 4) completeQuest('q8'); else { updateQuestUI(); saveGame(); }
+            if (state.flowersHarvested >= 4) completeQuest('q9'); else { updateQuestUI(); saveGame(); }
             openDialogue('Madu', `Colhi uma flor linda! (${state.flowersHarvested}/4)`, 'madu');
           }
           return;
@@ -1625,31 +1794,31 @@
         if (it.id.startsWith('pebble_')) {
           const p = pebbles[it.idx]; p.collected = true; state.pebblesCollected++;
           spawnBurst(p.x, p.y, 'sparkle', 8); SFX.water();
-          if (state.pebblesCollected >= 3) completeQuest('q12'); else { updateQuestUI(); saveGame(); }
+          if (state.pebblesCollected >= 3) completeQuest('q14'); else { updateQuestUI(); saveGame(); }
           openDialogue('Madu', `Peguei uma pedrinha brilhante da cachoeira! (${state.pebblesCollected}/3)`, 'madu');
           return;
         }
         if (it.id.startsWith('berry_')) {
           const b = berryBushes[it.idx]; b.picked = true; state.berriesCollected++;
           spawnBurst(b.x, b.y, 'heart', 8); SFX.water();
-          if (state.berriesCollected >= 2) completeQuest('q15'); else { updateQuestUI(); saveGame(); }
+          if (state.berriesCollected >= 2) completeQuest('q17'); else { updateQuestUI(); saveGame(); }
           openDialogue('Madu', `Colhi amoras silvestres pra geleia! (${state.berriesCollected}/2)`, 'madu');
           return;
         }
         if (it.id === 'telescope') {
           telescopeSpot.used = true; state.telescopeUsed = true;
-          spawnBurst(telescopeSpot.x, telescopeSpot.y - 12, 'sparkle', 10); SFX.heart(); completeQuest('q19');
+          spawnBurst(telescopeSpot.x, telescopeSpot.y - 12, 'sparkle', 10); SFX.heart(); completeQuest('q22');
           openDialogue('Madu', 'Dá pra ver a praia, a horta e a cachoeira inteirinhas daqui... que vista linda!', 'madu');
           return;
         }
         if (it.id === 'picnic') {
           if (!state.picnicPlaced) {
             state.picnicPlaced = true;
-            spawnBurst(picnic.x + 48, picnic.y + 20, 'sparkle', 10); SFX.water(); completeQuest('q17');
+            spawnBurst(picnic.x + 48, picnic.y + 20, 'sparkle', 10); SFX.water(); completeQuest('q20');
             openDialogue('Madu', 'Toalha e itens organizados! Agora vou chamar o João (C) para o guarda-sol e as lanternas.', 'madu');
           } else if (!state.umbrellaLanternsDone) {
             openDialogue('Madu', 'Está alto/difícil demais fincar o guarda-sol e acender as lanternas sozinha... Aperte C ou "Chamar João" para ele vir me ajudar!', 'madu');
-          } else if (firstNineteenDone() && state.quests.q20.done) {
+          } else if (firstTwentyFourDone() && state.quests.q25.done) {
             startEndingCutscene();
           } else {
             openDialogue('Toalha de Piquenique', 'Tá tudo prontinho! Só falta ler a carta na caixa de correio.', 'madu');
@@ -1657,10 +1826,10 @@
           return;
         }
         if (it.id === 'mailbox') {
-          if (!firstNineteenDone()) {
-            openDialogue('Caixa de Correio', 'Complete as outras 19 missões primeiro pra abrir a carta!', 'joao');
+          if (!firstTwentyFourDone()) {
+            openDialogue('Caixa de Correio', 'Complete as outras 24 missões primeiro pra abrir a carta!', 'joao');
           } else {
-            mailbox.opened = true; completeQuest('q20'); startEndingCutscene();
+            mailbox.opened = true; completeQuest('q25'); startEndingCutscene();
           }
         }
       }
@@ -1890,6 +2059,10 @@
           return;
         }
         if (k === 'h') { releaseHands(true); return; }
+        if (k === 'n') {
+          if (dist(madu.x, madu.y, noah.x, noah.y) <= 85 || noahFollowing) toggleNoahFollow();
+          return;
+        }
         if (k === 'm') { document.getElementById('quest-panel').classList.toggle('open'); return; }
         if (k === ' ' || k === 'e' || k === 'enter') { interact(getNearest()); return; }
         keys.add(k);
@@ -1918,6 +2091,11 @@
       btnReleaseHands.addEventListener('click', () => {
         ensureAudio();
         releaseHands(true);
+      });
+      btnNoahFollow.addEventListener('click', () => {
+        ensureAudio();
+        if (!started || dialogueOpen || cutscene.active) return;
+        if (dist(madu.x, madu.y, noah.x, noah.y) <= 85 || noahFollowing) toggleNoahFollow();
       });
       document.getElementById('touch-interact').addEventListener('click', () => {
         ensureAudio(); if (dialogueOpen) closeDialogue(); else interact(getNearest());
@@ -2058,7 +2236,7 @@
             joao.mode = 'near'; joao.moving = false; joao.facing = 'left';
             completeQuest('q1');
             if (!checkJoaoHelpNear()) {
-              openDialogue('João', `${LOVE_LINES[loveLineIdx++ % LOVE_LINES.length]} (${getTip()})`, 'joao');
+              openDialogue('João', LOVE_LINES[loveLineIdx++ % LOVE_LINES.length], 'joao');
             }
           } else {
             joao.x += (dx / d) * 145 * dt; joao.y += (dy / d) * 145 * dt;
@@ -2077,6 +2255,37 @@
 
         if (noah.wagFast > 0) noah.wagFast = Math.max(0, noah.wagFast - dt);
         if (noah.jump > 0) noah.jump = Math.max(0, noah.jump - dt);
+
+        if (noah.mode === 'acting') {
+          const dx = noah.targetX - noah.x;
+          const dy = noah.targetY - noah.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 8) {
+            noah.x = noah.targetX;
+            noah.y = noah.targetY;
+            noah.mode = noahFollowing ? 'following' : 'idle';
+            const cb = noah.actCallback;
+            noah.actCallback = null;
+            if (cb) cb();
+          } else {
+            noah.x += (dx / d) * 145 * dt;
+            noah.y += (dy / d) * 145 * dt;
+            noah.facing = dx >= 0 ? 'right' : 'left';
+          }
+        } else if (noahFollowing) {
+          const side = madu.facing === 'right' ? -1 : 1;
+          const targetX = Math.max(44, Math.min(ZONE_W - 44, madu.x + side * 42));
+          const targetY = Math.max(44, Math.min(currentZone === 0 ? 515 : ZONE_H - 44, madu.y + 18));
+          const dx = targetX - noah.x;
+          const dy = targetY - noah.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 6) {
+            const spd = Math.max(madu.speed * 1.1, d * 5.5);
+            noah.x += (dx / d) * Math.min(d, spd * dt);
+            noah.y += (dy / d) * Math.min(d, spd * dt);
+            noah.facing = dx >= 0 ? 'right' : 'left';
+          }
+        }
 
         // Temporizador finito e seguro para as interações carinhosas (evita pulo infinito)
         const safeDt = Math.min(dt, 0.05);
@@ -2117,15 +2326,18 @@
         if (started && !dialogueOpen && !cutscene.active) {
           const near = getNearest();
           const nearJoao = dist(madu.x, madu.y, joao.x, joao.y) <= 78;
-          btnJoaoAction.classList.toggle('hidden', !nearJoao);
+          const nearNoah = dist(madu.x, madu.y, noah.x, noah.y) <= 85;
+          btnJoaoAction.classList.toggle('hidden', !nearJoao || holdingHands);
           btnReleaseHands.classList.toggle('hidden', !holdingHands);
+          btnNoahFollow.classList.toggle('hidden', !nearNoah || noahFollowing || allNoahQuestsDone());
           if (near) {
-            hintEl.textContent = near.id === 'joao' ? `${near.label} • G: Carinho` : near.label;
+            hintEl.textContent = near.id === 'joao' ? (holdingHands ? `${near.label} • H: Soltar mãos` : `${near.label} • G: Carinho`) : (near.id === 'noah' ? (noahFollowing || allNoahQuestsDone() ? near.label : `${near.label} • N: Seguir`) : near.label);
             hintEl.classList.add('show');
           } else hintEl.classList.remove('show');
         } else {
           btnJoaoAction.classList.add('hidden');
           btnReleaseHands.classList.add('hidden');
+          btnNoahFollow.classList.add('hidden');
           hintEl.classList.remove('show');
         }
       }
@@ -2183,7 +2395,15 @@
           }
           if (!firewoodSpot.found) { r(firewoodSpot.x - 12, firewoodSpot.y - 4, 24, 8, '#6e4226'); r(firewoodSpot.x - 10, firewoodSpot.y - 8, 20, 4, '#8d5834'); }
           if (!planksSpot.found) { r(planksSpot.x - 14, planksSpot.y - 6, 28, 6, '#c2844b'); r(planksSpot.x - 12, planksSpot.y, 24, 6, '#a86c3d'); }
-          shells.forEach((s) => { if (!s.collected) { r(s.x - 6, s.y - 4, 12, 8, s.col); if (Math.sin(time * 4) > 0.2) r(s.x - 1, s.y - 10, 2, 4, '#fff9d6'); } });
+          if (!noahBoneSpot.found) { r(noahBoneSpot.x - 10, noahBoneSpot.y - 4, 20, 8, '#d9b884'); r(noahBoneSpot.x - 6, noahBoneSpot.y - 8, 12, 6, '#f2d9b1'); }
+          shells.forEach((s) => {
+            if (!s.collected) {
+              r(s.x - 7, s.y - 5, 14, 10, '#3b1e16');
+              r(s.x - 6, s.y - 4, 12, 8, s.col);
+              r(s.x - 2, s.y - 2, 4, 4, '#fff9d6');
+              if (Math.sin(time * 4) > 0) r(s.x - 1, s.y - 11, 2, 5, '#fff9d6');
+            }
+          });
           drawTree(150, 140); drawTree(860, 140);
         } else if (currentZone === 1) {
           r(0, 0, ZONE_W, ZONE_H, '#78b557');
@@ -2205,6 +2425,7 @@
           if (heavyLog.moved && !toySpot.found) { r(toySpot.x - 6, toySpot.y - 6, 12, 12, '#ff4d5a'); r(toySpot.x - 2, toySpot.y - 2, 4, 4, '#ffd166'); }
           drawTree(fruitTree.x, fruitTree.y);
           if (!fruitTree.picked) { const bob = Math.sin(time * 4) * 2; r(fruitTree.x - 16, fruitTree.y - 34 + bob, 6, 6, '#ff4d5a'); r(fruitTree.x + 10, fruitTree.y - 30 + bob, 6, 6, '#ff4d5a'); }
+          if (!noahTagSpot.done) { r(noahTagSpot.x - 12, noahTagSpot.y - 4, 24, 8, '#ffd166'); r(noahTagSpot.x - 4, noahTagSpot.y - 12, 8, 8, '#ff85a1'); }
           drawTree(160, 200); drawTree(820, 220); drawTree(150, 440); drawTree(860, 450);
         } else if (currentZone === 2) {
           // Zona 2: Bosque Secreto da Cachoeira
@@ -2226,6 +2447,7 @@
           drawTree(birdhouseTree.x, birdhouseTree.y);
           if (birdhouseTree.fixed) r(birdhouseTree.x - 6, birdhouseTree.y - 26, 12, 10, '#f2c17d');
           if (!heavyBasket.carried) { r(heavyBasket.x - 14, heavyBasket.y - 10, 28, 18, '#a86c3d'); r(heavyBasket.x - 10, heavyBasket.y - 14, 20, 6, '#e85d75'); }
+          if (!noahWaterSpot.done) { r(noahWaterSpot.x - 10, noahWaterSpot.y - 4, 20, 10, '#d95b5b'); r(noahWaterSpot.x - 7, noahWaterSpot.y - 2, 14, 5, '#6ec5f5'); }
           drawTree(130, 180); drawTree(890, 190);
         } else {
           // Zona 3: Mirante do Piquenique
@@ -2241,6 +2463,8 @@
           // Telescópio
           r(telescopeSpot.x - 2, telescopeSpot.y, 4, 20, '#5e341c');
           r(telescopeSpot.x - 10, telescopeSpot.y - 6, 20, 6, '#cfd8dc');
+          if (!noahTreatSpot.done) { r(noahTreatSpot.x - 8, noahTreatSpot.y - 4, 16, 8, '#d89e5a'); r(noahTreatSpot.x - 4, noahTreatSpot.y - 8, 8, 4, '#ffe08a'); }
+          if (!photoSpot.done) { r(photoSpot.x - 8, photoSpot.y, 4, 18, '#3b1e16'); r(photoSpot.x + 4, photoSpot.y, 4, 18, '#3b1e16'); r(photoSpot.x - 10, photoSpot.y - 12, 20, 12, '#4a4e69'); r(photoSpot.x - 4, photoSpot.y - 8, 8, 6, '#9bf6ff'); }
           r(mailbox.x - 4, mailbox.y + 10, 6, 20, '#6e4226'); r(mailbox.x - 10, mailbox.y, 18, 12, '#d95b5b');
           drawBush(390, 230); drawBush(650, 230); drawTree(200, 260); drawTree(860, 250);
         }
