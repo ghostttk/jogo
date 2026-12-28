@@ -1532,6 +1532,12 @@
           openDialogue('João', 'Xis!! Nós três juntinhos... essa vai virar minha foto favorita da vida! 📸❤️', 'joao');
           return true;
         }
+        if (currentZone === 3 && !telescopeSpot.used && dist(madu.x, madu.y, telescopeSpot.x, telescopeSpot.y) < 140) {
+          telescopeSpot.used = true; state.telescopeUsed = true;
+          spawnBurst(telescopeSpot.x, telescopeSpot.y - 12, 'sparkle', 10); SFX.heart(); completeQuest('q22');
+          openDialogue('Madu', 'Dá pra ver a praia, a horta e a cachoeira inteirinhas daqui... que vista linda!', 'madu');
+          return true;
+        }
         return false;
       }
 
@@ -1614,9 +1620,9 @@
           list.push({
             id: 'picnic',
             label: !state.picnicPlaced ? 'Montar toalha de piquenique ☕' : (!state.umbrellaLanternsDone ? 'Guarda-sol e lanternas (chame João) 🏮' : 'Toalha de piquenique ☕'),
-            x: picnic.x + 48, y: picnic.y + 32, r: 66
+            x: picnic.x + 48, y: picnic.y + 32, r: 62
           });
-          if (!telescopeSpot.used) list.push({ id: 'telescope', label: 'Olhar no telescópio 🔭', x: telescopeSpot.x, y: telescopeSpot.y, r: 50 });
+          if (!telescopeSpot.used) list.push({ id: 'telescope', label: 'Olhar no telescópio 🔭', x: telescopeSpot.x, y: telescopeSpot.y, r: 140 });
           if (!noahTreatSpot.done) list.push({ id: 'noah_treat', label: 'Dar biscoito pro Noah 🍪', x: noahTreatSpot.x, y: noahTreatSpot.y, r: 48 });
           if (!photoSpot.done) list.push({ id: 'family_photo', label: 'Foto nós 3 (chame João) 📸', x: photoSpot.x, y: photoSpot.y, r: 58 });
         }
@@ -1627,6 +1633,8 @@
         let best = null, bd = Infinity;
         for (const it of getInteractables()) {
           const d = dist(madu.x, madu.y, it.x, it.y);
+          // Prioriza o telescópio quando a Madu está dentro do raio dele para não ser coberto por João/Noah
+          if (it.id === 'telescope' && d <= it.r) return it;
           if (d <= it.r && d < bd) { best = it; bd = d; }
         }
         return best;
